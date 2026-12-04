@@ -32,6 +32,12 @@ function forwarder(rel: string, data: { package: string; bin: string; version: s
 	write(rel, composeForwarder({ entry: rel, commands: {}, forward: 'own', ...data }))
 }
 
+/** The `--prefix` the forwarder gives npx: the folder the forwarder sits in, which has no
+ *  node_modules, so npx installs the pinned package instead of finding it in the user's workspace. */
+function prefix(folder: string) {
+	return `--prefix=${path.join(dir, folder)}`
+}
+
 /** A checkout of `demo-pkg` whose `demo` bin reports its arguments and exits 3. */
 function checkout(rel: string) {
 	write(`${rel}/package.json`, JSON.stringify({ name: 'demo-pkg', bin: { demo: 'bin/demo.mjs' } }))
@@ -123,7 +129,7 @@ describe('the forwarder at run time', () => {
 
 		const result = run('pkg/skills/demo/scripts/demo.mjs', ['a'])
 
-		expect(result.stdout).toEqual({ npx: ['-y', 'demo-pkg@1.2.0', 'a'] })
+		expect(result.stdout).toEqual({ npx: ['-y', prefix('pkg/skills/demo/scripts'), 'demo-pkg@1.2.0', 'a'] })
 		expect(result.stderr).toBe('')
 	})
 
@@ -131,7 +137,9 @@ describe('the forwarder at run time', () => {
 		write('pkg/package.json', JSON.stringify({ name: 'demo-pkg', bin: { demo: 'dist/cli.mjs' } }))
 		forwarder('pkg/skills/demo/scripts/demo.mjs', demo)
 
-		expect(run('pkg/skills/demo/scripts/demo.mjs', ['a']).stdout).toEqual({ npx: ['-y', 'demo-pkg@1.2.0', 'a'] })
+		expect(run('pkg/skills/demo/scripts/demo.mjs', ['a']).stdout).toEqual({
+			npx: ['-y', prefix('pkg/skills/demo/scripts'), 'demo-pkg@1.2.0', 'a'],
+		})
 	})
 
 	it('resolves a require without an extension', () => {
@@ -163,7 +171,7 @@ describe('the forwarder at run time', () => {
 
 			const result = run('pkg/skills/demo/scripts/demo.mjs', ['a'])
 
-			expect(result.stdout).toEqual({ npx: ['-y', 'demo-pkg@1.2.0', 'a'] })
+			expect(result.stdout).toEqual({ npx: ['-y', prefix('pkg/skills/demo/scripts'), 'demo-pkg@1.2.0', 'a'] })
 			expect(result.stderr).toBe('')
 		})
 	}
@@ -173,7 +181,9 @@ describe('the forwarder at run time', () => {
 		write('pkg/bin/demo.mjs', COMPUTED_IMPORT)
 		forwarder('pkg/skills/demo/scripts/demo.mjs', demo)
 
-		expect(run('pkg/skills/demo/scripts/demo.mjs', ['a']).stdout).toEqual({ npx: ['-y', 'demo-pkg@1.2.0', 'a'] })
+		expect(run('pkg/skills/demo/scripts/demo.mjs', ['a']).stdout).toEqual({
+			npx: ['-y', prefix('pkg/skills/demo/scripts'), 'demo-pkg@1.2.0', 'a'],
+		})
 	})
 
 	it('still runs a checkout whose bin uses import() with a literal path', () => {
@@ -270,7 +280,7 @@ describe('the forwarder at run time', () => {
 
 		const result = run('copy/demo.mjs', ['a', 'b c', 'x&y'])
 
-		expect(result.stdout).toEqual({ npx: ['-y', 'demo-pkg@1.2.0', 'a', 'b c', 'x&y'] })
+		expect(result.stdout).toEqual({ npx: ['-y', prefix('copy'), 'demo-pkg@1.2.0', 'a', 'b c', 'x&y'] })
 		expect(result.status).toBe(7)
 	})
 
@@ -299,7 +309,7 @@ describe('the forwarder at run time', () => {
 
 		const result = run('copy/demo.mjs', args)
 
-		expect(result.stdout).toEqual({ npx: ['-y', 'demo-pkg@1.2.0', ...args] })
+		expect(result.stdout).toEqual({ npx: ['-y', prefix('copy'), 'demo-pkg@1.2.0', ...args] })
 		expect(result.status).toBe(7)
 	})
 
@@ -321,7 +331,9 @@ describe('the forwarder at run time', () => {
 		write('pkg/package.json', JSON.stringify({ name: 'something-else', bin: { demo: 'bin/demo.mjs' } }))
 		forwarder('pkg/skills/demo/scripts/demo.mjs', demo)
 
-		expect(run('pkg/skills/demo/scripts/demo.mjs', ['a']).stdout).toEqual({ npx: ['-y', 'demo-pkg@1.2.0', 'a'] })
+		expect(run('pkg/skills/demo/scripts/demo.mjs', ['a']).stdout).toEqual({
+			npx: ['-y', prefix('pkg/skills/demo/scripts'), 'demo-pkg@1.2.0', 'a'],
+		})
 	})
 
 	it("runs another package's CLI at its pinned version through npx, inside the own checkout", () => {
@@ -334,7 +346,7 @@ describe('the forwarder at run time', () => {
 		})
 
 		expect(run('pkg/skills/demo/scripts/other-cli.mjs', ['x']).stdout).toEqual({
-			npx: ['-y', 'other-pkg@3.4.5', 'x'],
+			npx: ['-y', prefix('pkg/skills/demo/scripts'), 'other-pkg@3.4.5', 'x'],
 		})
 	})
 })
