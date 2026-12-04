@@ -614,7 +614,8 @@ test('a copied doctor skill runs the CLI pinned to the plugin version through np
 	const own = JSON.parse(fs.readFileSync(path.resolve('plugin.json'), 'utf8')) as { version: string }
 	const calls = fs.readFileSync(log, 'utf8').trim().split('\n')
 	expect(calls.length).toBeGreaterThan(0)
-	for (const call of calls) expect(call.startsWith(`-y universal-plugin@${own.version} `)).toBe(true)
+	for (const call of calls)
+		expect(call.startsWith(`-y --prefix=${fs.realpathSync(scripts)} universal-plugin@${own.version} `)).toBe(true)
 })
 
 test('a skill link that leaves the skill folder is a skill-link-escapes finding', () => {
