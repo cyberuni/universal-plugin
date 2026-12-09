@@ -23,6 +23,10 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Guides',
+					items: [{ label: 'Development to release', slug: 'guides/development-to-release' }],
+				},
+				{
 					label: 'Concepts',
 					items: [
 						{ label: 'Choosing a runner', slug: 'concepts/npx-and-upx' },
