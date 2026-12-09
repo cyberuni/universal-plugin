@@ -5,13 +5,47 @@ on:
   merge_group:
 
 jobs:
+  # A pull request that changes only the documentation site, the research notes, or root-level
+  # Markdown runs no tests: `code` builds the site on one Linux leg instead. Everything else, and
+  # every merge-queue run, gets the full suite. `code` still runs either way, so the required
+  # `code / all-checks` always reports.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs-only: ${{ steps.diff.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BASE...$HEAD")
+          printf 'Changed files:\n%s\n' "$files"
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -Ev '^(apps/web/|\.research/|[^/]+\.md$)' > /dev/null; then
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+          fi
+
   code:
+    needs: changes
     uses: repobuddy/.github/.github/workflows/pnpm-verify.yml@v2
     with:
       # Windows runs the test suite too: skill forwarders spawn npx through npx.cmd and cmd.exe
       # there (ADR-0022), and only a Windows run exercises that quoting for real. Being in this
       # matrix puts it inside the required `code / all-checks`.
-      os: '["ubuntu-latest", "windows-latest"]'
+      os: ${{ needs.changes.outputs.docs-only == 'true' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]' }}
+      node-version: ${{ needs.changes.outputs.docs-only == 'true' && '["lts/*"]' || '["lts/-1", "lts/*"]' }}
+      command: ${{ needs.changes.outputs.docs-only == 'true' && 'web build' || 'verify' }}
+      skip-codecov: ${{ needs.changes.outputs.docs-only == 'true' }}
       skip-playwright: true
 
   # This job proves the CLI runs on Windows, where an absolute path passed to `import()` crashes
@@ -19,6 +53,8 @@ jobs:
   # `plugin build --check` exercises the build, the script compiler and the drift check end to end.
   # It sits outside the required `code / all-checks`, so it reports but does not gate a merge.
   windows-build:
+    needs: changes
+    if: needs.changes.outputs.docs-only != 'true'
     runs-on: windows-latest
     steps:
       # Keep LF on checkout, or every committed script reads as stale against the compiled output.
