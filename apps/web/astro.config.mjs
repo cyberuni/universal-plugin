@@ -23,6 +23,10 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Guides',
+					items: [{ label: 'Development to release', slug: 'guides/development-to-release' }],
+				},
+				{
 					label: 'Concepts',
 					items: [
 						{ label: 'Choosing a runner', slug: 'concepts/npx-and-upx' },
@@ -53,6 +57,7 @@ export default defineConfig({
 						{ label: 'plugin build', slug: 'cli/build' },
 						{ label: 'plugin bundle', slug: 'cli/bundle' },
 						{ label: 'plugin install', slug: 'cli/install' },
+						{ label: 'plugin version', slug: 'cli/version' },
 						{ label: 'Local marketplace', slug: 'cli/marketplace' },
 						{ label: 'config', slug: 'cli/config' },
 					],

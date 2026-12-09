@@ -213,9 +213,10 @@ the forwarder picks a CLI, and the release wiring. This section lists what the b
 - **The file is written, not compiled.** It must be named `<bin>.mjs`, and it takes no `source`,
   `command`, `alias` or `keepNames`. It has no hashbang; the skill runs it with `node`.
 - **Rows and `--check` treat it like any script:** `unchanged`, `missing`, `stale`, or `version`.
-- **A malformed entry fails and writes nothing:** a bin the own package does not declare, another
-  package without an exact `version`, a `version` on the own form, or a plugin that ships to no
-  package.
+- **A malformed entry fails and writes nothing:** a file not named `<bin>.mjs`, a bin the own
+  package does not declare, another package without an exact `version`, a `version` on the own form,
+  or a plugin that ships to no package. It reports a `failed` row under its declared path, so the
+  build and `--check` both exit 1. The other entries still build.
 
 ### Launchers are gone
 

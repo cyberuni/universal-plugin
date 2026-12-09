@@ -37,9 +37,9 @@ scripts/<cli-name>.mjs
   │ walk up from its own real path
   ├─ a package.json whose name is the package and whose bin has the CLI,
   │  and the bin and every file it imports by a relative path exist?
-  │    yes → node <that checkout>/<bin> <args>     (warns when the output is older than src/)
+  │    yes → node <that checkout>/<bin> <args>     (in a dev checkout, warns when the output is older than src/)
   │    no  ↓
-  └─ npx -y <package>@<version> <args>            (version written in by plugin build)
+  └─ npx -y --prefix=<its folder> <package>@<version> <args>   (version written in by plugin build)
 ```
 
 The first rung is your checkout. A skill linked through a symlink resolves to it too, because the walk
@@ -53,8 +53,18 @@ that builds the path at run time, such as ``import(`../${out}/cli.js`)``, cannot
 forwarder always runs `npx` for it, even in your checkout.
 
 The stale warning compares `src/` with the folder that import lands in, such as `dist/` or `esm/`.
-When the bin imports nothing outside its own folder, the forwarder cannot tell where the output is, so
-it does not warn. The forwarder never runs your
+It still runs the CLI, and says so. When the bin imports nothing outside its own folder, the forwarder
+cannot tell where the output is, so it does not warn. It also warns only in a development checkout: a
+`.git` entry at or above the package folder, with no `node_modules` folder on the way. An installed
+copy, such as a plugin cache or an npm install, has file times from the order the installer copied
+the files, so comparing them there would warn on output that matches its source.
+
+The `npx` rung sets `--prefix` to the forwarder's own folder, which has no `node_modules`. Without it,
+`npx` takes a matching package anywhere in your dependency tree as installed and skips the download,
+but puts only the root `node_modules/.bin` on `PATH`. In a pnpm workspace that has the package only in
+a nested project, the bin is then not found. The CLI still runs in your working directory.
+
+The forwarder never runs your
 TypeScript source: tsx is not there in an install, and Node's type stripping cannot resolve `.js`
 specifiers to `.ts`.
 

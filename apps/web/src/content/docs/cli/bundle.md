@@ -4,7 +4,7 @@ description: Deprecated. Use plugin version.
 ---
 
 :::caution[Deprecated]
-`plugin bundle` is a deprecated alias of [`plugin version`](../overview/#plugin-version-stamps-every-place).
+`plugin bundle` is a deprecated alias of [`plugin version`](../version/).
 It prints a warning and will be removed in a later release.
 :::
 
