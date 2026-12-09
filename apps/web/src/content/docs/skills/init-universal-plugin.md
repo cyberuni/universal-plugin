@@ -1,10 +1,10 @@
 ---
 title: init-universal-plugin
-description: Create a plugin, adopt an existing one onto the open standard, or change what it declares.
+description: Create a plugin, adopt an existing one onto the open standard, or change what it declares, including the plugins it depends on.
 ---
 
 Creates a plugin, adopts an existing one onto the open standard, or changes what an existing one
-declares. It is the only skill of the four that writes the canonical `plugin.json`.
+declares: its vendors, its components, and the plugins it depends on. It is the only skill of the four that writes the canonical `plugin.json`.
 
 It runs five phases: survey, classify, confirm, apply, verify.
 
@@ -18,6 +18,34 @@ needs no approval.
 
 After the build, `git diff` over the vendor manifest paths should show formatting churn and nothing
 else. A field that disappeared is a regression.
+
+## Adding, changing, and removing dependencies
+
+Ask the skill to add, change, or remove a plugin your plugin needs, such as "add tracer@acme to my
+plugin's dependencies". It edits the list at
+`extensions["io.github.cyber-uni.plugin-manager"].dependencies` in the root `plugin.json`, then
+rebuilds. [Plugin dependencies](../../cli/build/#plugin-dependencies) describes the entry forms and
+what the build does with them.
+
+- **Add.** It writes `"<name>"` for a plugin in your plugin's own marketplace and
+  `"<name>@<marketplace>"` for one in another. When you name a version range or a commit, it writes
+  the object form, `{ "name", "marketplace", "version" }` or `sha` in place of `version`. It never
+  puts a range in the string, because Claude Code drops it.
+- **Change.** It edits the entry in place. Adding a range or a pin turns a string into an object;
+  removing both turns it back into a string.
+- **Remove.** It deletes the entry, then the `dependencies` key once the list is empty, then the
+  `io.github.cyber-uni.plugin-manager` object once it holds nothing else.
+- **Move an older list.** A plugin from an earlier release keeps its list under
+  `extensions["org.cyberuni.universal-plugin"].dependencies`. When you edit the list, the skill moves
+  every entry to the new key, deletes the old list, and tells you it did.
+
+After the rebuild it reads `dependencies` in `.claude-plugin/plugin.json` to confirm each entry. It
+relays a build warning about a dependency your catalog cannot resolve and leaves the fix to you. A
+dependency in another marketplace installs only when your catalog allows that marketplace; the
+[`marketplace`](../marketplace/) skill sets that.
+
+The skill edits the declaration only. To check whether the declared dependencies are installed, use
+the `dependency` skill of cyber-agentkit (`dependency doctor`).
 
 ## Releasing a non-npm plugin with changesets
 
