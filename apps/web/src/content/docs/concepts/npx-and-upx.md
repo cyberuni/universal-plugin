@@ -183,7 +183,7 @@ version, and `plugin version` stamps that version too.
 
 - [`@repobuddy/upx`](https://github.com/repobuddy/upx) — the runner itself: measurements, the
   resolution algorithm, and its own failure modes
-- [Installation](/universal-plugin/getting-started/installation/) — installing `upx`
+- [Installation](../../getting-started/installation/) — installing `upx`
 - The `adopt-upx` skill rewrites `npx <pkg>@<version>` references to `upx <pkg>@^<major>`
 - The `upgrade-plugin` skill bumps pins for both runner words, preserving each reference's
   existing word
