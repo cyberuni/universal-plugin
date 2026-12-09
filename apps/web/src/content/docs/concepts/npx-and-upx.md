@@ -40,7 +40,7 @@ Two mitigations were used in practice, in escalating order:
 
 ### It trades reproducibility for speed, by design
 
-[`plugin version`](../../cli/overview/#plugin-version-stamps-every-place) pins skills to an **exact** version at release. Adopting `upx` deliberately widens
+[`plugin version`](../../cli/version/) pins skills to an **exact** version at release. Adopting `upx` deliberately widens
 that pin to a caret range (`^<major>`, or `^0.<minor>` for a 0.x package). The version a skill runs
 is then whatever satisfying copy happens to be nearest — which may not be the version the skill was
 written and tested against. A stale global install that still satisfies the range wins silently.
@@ -162,7 +162,7 @@ const [npx, ...npxArgs] = 'npx my-cli@1.4.0'.split(' ')
 A compiled script takes the version from `globalThis.__SKILL_SCRIPT__.version` instead.
 
 The release keeps every such pin current, in Markdown and in scripts:
-[`plugin version`](../../cli/overview/#plugin-version-stamps-every-place) re-pins the plugin's own
+[`plugin version`](../../cli/version/) re-pins the plugin's own
 package and every other workspace package the skills reference, whichever release tool calls it. A
 compiled script or a forwarder needs no literal pin: its header embeds the package, the bin and the
 version, and `plugin version` stamps that version too.
