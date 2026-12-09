@@ -5,15 +5,14 @@ template: splash
 hero:
   tagline: One canonical plugin definition. Every vendor's manifest generated automatically.
   actions:
-    # Starlight uses hero action links as written and does not prepend `base`, unlike
-    # sidebar `slug:` entries. A relative link here resolves against the current URL, so it
-    # breaks whenever the home page is reached without its trailing slash. Keep these
-    # absolute, and keep the prefix in step with `base` in astro.config.mjs.
+    # Write these root-relative without the base. src/route-middleware.ts prefixes the base the
+    # build runs under, which differs in a PR preview. A relative link would resolve against the
+    # current URL and break whenever the home page is reached without its trailing slash.
     - text: Get Started
-      link: /universal-plugin/getting-started/introduction/
+      link: /getting-started/introduction/
       icon: right-arrow
     - text: CLI Reference
-      link: /universal-plugin/cli/overview/
+      link: /cli/overview/
       icon: open-book
       variant: minimal
 ---

@@ -4,10 +4,13 @@ import { defineConfig } from 'astro/config'
 
 export default defineConfig({
 	site: 'https://cyberuni.github.io',
-	base: '/universal-plugin',
+	// A PR preview builds under /universal-plugin/pr-preview/pr-<n>/, passed in SITE_BASE by
+	// repobuddy's pnpm-pages-preview workflow. The main deploy sets none.
+	base: process.env.SITE_BASE ?? '/universal-plugin',
 	integrations: [
 		starlight({
 			title: 'universal-plugin',
+			routeMiddleware: './src/route-middleware.ts',
 			description:
 				'Universal AI agent plugin build tool — write once, build for Claude Code, Cursor, Codex, and Copilot CLI.',
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/cyberuni/universal-plugin' }],
