@@ -3,7 +3,7 @@ import * as path from 'node:path'
 import { Command, Option } from 'commander'
 
 import { ROOT_OPTION, resolveRoot } from '../cli-options.js'
-import { compileScripts } from '../compile/compile.js'
+import { compileScripts, uncheckedScripts } from '../compile/compile.js'
 import { rolldownCompiler } from '../compile/rolldown.js'
 import { output } from '../output.js'
 import { type BuildResult, behindDerivedFiles, buildPlugin, type VendorRow } from './build.js'
@@ -65,7 +65,9 @@ export function buildCommand(): Command {
 				})
 				// Script entries are vendor-neutral, so `--vendor` does not narrow them.
 				const scripts = await compileScripts(root, { dryRun }, rolldownCompiler)
-				const warnings = [...result.warnings, ...scripts.warnings]
+				// A plugin whose compiled scripts nothing checks ships a stale one unnoticed (issue #334).
+				const unchecked = uncheckedScripts(root)
+				const warnings = [...result.warnings, ...scripts.warnings, ...(unchecked === null ? [] : [unchecked])]
 
 				for (const warning of warnings) {
 					process.stderr.write(`warn: ${warning}\n`)

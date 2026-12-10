@@ -1,9 +1,10 @@
+import { spawnSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { compileScripts } from './compile.js'
+import { compileScripts, uncheckedScripts } from './compile.js'
 import { embeddedData, type ScriptCompiler } from './scripts.js'
 
 let dir: string
@@ -272,6 +273,76 @@ describe('compileScripts', () => {
 			const result = await compileScripts(dir, {}, echo)
 			expect(result.warnings[0]).toMatch(/the plugin ships to no package/)
 			expect(result.rows[0]?.status).toBe('failed')
+		})
+	})
+})
+
+describe('uncheckedScripts', () => {
+	it('is null when the plugin declares no compiled script', () => {
+		manifest({ 'skills/a/scripts/demo.mjs': { forward: 'demo' } })
+		expect(uncheckedScripts(dir)).toBeNull()
+	})
+
+	it('warns when nothing runs plugin build --check, offering the check script', () => {
+		manifest({ 'skills/a/scripts/a.mjs': 'src/a.ts' })
+		write('package.json', JSON.stringify({ name: '@acme/demo', scripts: { build: 'universal-plugin plugin build' } }))
+		expect(uncheckedScripts(dir)).toBe(
+			'@acme/demo declares 1 compiled skill script, but no package.json script or CI workflow runs "plugin build --check" for it, so a changed source can ship with a stale script — add to the "scripts" of package.json: "check": "universal-plugin plugin build --check"',
+		)
+	})
+
+	it('is null when a package.json script runs the check', () => {
+		manifest({ 'skills/a/scripts/a.mjs': 'src/a.ts' })
+		write('package.json', JSON.stringify({ scripts: { check: 'universal-plugin plugin build --check' } }))
+		expect(uncheckedScripts(dir)).toBeNull()
+	})
+
+	it('is null when a workflow runs the check', () => {
+		manifest({ 'skills/a/scripts/a.mjs': 'src/a.ts' })
+		write(
+			'.github/workflows/ci.yml',
+			'jobs:\n  check:\n    steps:\n      - run: npx universal-plugin plugin build --check\n',
+		)
+		expect(uncheckedScripts(dir)).toBeNull()
+	})
+
+	describe('in a workspace', () => {
+		beforeEach(() => {
+			const result = spawnSync('git', ['init', '-q', dir], { encoding: 'utf8' })
+			if (result.status !== 0) throw new Error(result.stderr)
+			write('package.json', JSON.stringify({ private: true, scripts: { check: 'biome check' } }))
+			for (const name of ['a', 'b']) {
+				write(
+					`packages/${name}/plugin.json`,
+					JSON.stringify({
+						name,
+						extensions: { 'org.cyberuni.universal-plugin': { scripts: { 'skills/s/scripts/x.mjs': 'src/x.ts' } } },
+					}),
+				)
+			}
+			write(
+				'packages/a/package.json',
+				JSON.stringify({ name: 'a', scripts: { 'check:scripts': 'upx plugin build --check' } }),
+			)
+			write('packages/b/package.json', JSON.stringify({ name: 'b', scripts: {} }))
+		})
+
+		it('warns on the sibling that is not checked, naming it and the root script to add', () => {
+			expect(uncheckedScripts(path.join(dir, 'packages/a'))).toBeNull()
+			expect(uncheckedScripts(path.join(dir, 'packages/b'))).toBe(
+				'b (packages/b) declares 1 compiled skill script, but no package.json script or CI workflow runs "plugin build --check" for it, so a changed source can ship with a stale script — add to the "scripts" of ../../package.json: "check:scripts": "universal-plugin plugin build --check --root packages/b"',
+			)
+		})
+
+		it('is null once the repository root checks it by --root', () => {
+			write(
+				'package.json',
+				JSON.stringify({
+					private: true,
+					scripts: { 'check:b': 'universal-plugin plugin build --check --root packages/b' },
+				}),
+			)
+			expect(uncheckedScripts(path.join(dir, 'packages/b'))).toBeNull()
 		})
 	})
 })

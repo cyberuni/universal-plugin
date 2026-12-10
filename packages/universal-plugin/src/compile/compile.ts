@@ -3,7 +3,11 @@ import * as path from 'node:path'
 
 import { readManifest, universalPluginExtension } from '../build/build.js'
 import { getPackagePath } from '../config/config.js'
+import { packageScripts } from '../init/init.js'
+import { gitToplevel } from '../marketplace/fs.js'
+import { runsScriptCheck, uncheckedScriptsWarning } from './check-coverage.js'
 import { composeForwarder } from './forwarder.js'
+import { gatherCommandSources, relativePath } from './fs.js'
 import { findInvisible, formatCodePoint } from './invisible.js'
 import {
 	binName,
@@ -197,6 +201,56 @@ function invisibleWarning(output: string, hidden: ReturnType<typeof findInvisibl
 	const at = `${output}:${first?.line}:${first?.column} ${formatCodePoint(first?.codePoint ?? 0)}`
 	const more = hidden.length > 1 ? ` and ${hidden.length - 1} more` : ''
 	return `${at}${more}: invisible character in the compiled script that the build could not escape — skill checks reject it; write it as an escape in a string literal in the source`
+}
+
+/** The warning for a plugin that declares compiled skill scripts while nothing runs
+ *  `plugin build --check` for it (issue #334), or `null` when something does, or when it declares
+ *  none. Forward entries are not counted: they carry no source to fall behind. The fix offered is
+ *  the `check` script `plugin init` writes (#280), in the repository root's `package.json`, under
+ *  `check:scripts` when `check` is taken. */
+export function uncheckedScripts(root: string): string | null {
+	const manifest = readManifest(root)
+	const { entries } = parseScriptEntries(universalPluginExtension(manifest).scripts)
+	if (entries.length === 0) return null
+
+	const repoRoot = gitToplevel(root) ?? root
+	const pluginPath = relativePath(repoRoot, root)
+	if (pluginPath.startsWith('..')) return null
+	const packagePath = readPackagePath(root)
+	const extra = packagePath === null ? [] : [path.join(root, packagePath)]
+	if (runsScriptCheck(gatherCommandSources(root, repoRoot, extra), pluginPath)) return null
+
+	const own = readJsonFile(path.join(root, 'package.json'))
+	const top = readJsonFile(path.join(repoRoot, 'package.json'))
+	const taken = typeof top?.['scripts'] === 'object' && top['scripts'] !== null && 'check' in top['scripts']
+	const label =
+		typeof own?.['name'] === 'string'
+			? (own['name'] as string)
+			: typeof manifest.name === 'string'
+				? manifest.name
+				: 'the plugin'
+	return uncheckedScriptsWarning({
+		label,
+		pluginPath,
+		count: entries.length,
+		scriptName: taken ? 'check:scripts' : 'check',
+		command: packageScripts(pluginPath).check ?? '',
+		packageJson: relativePath(root, path.join(repoRoot, 'package.json')),
+	})
+}
+
+function readJsonFile(file: string): Record<string, unknown> | null {
+	try {
+		return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>
+	} catch {
+		return null
+	}
+}
+
+/** `packagePath` from `.agents/universal-plugin.json`, or `null` when none is declared. */
+function readPackagePath(root: string): string | null {
+	const config = readJsonFile(path.join(root, '.agents', 'universal-plugin.json'))
+	return config === null ? null : getPackagePath(config)
 }
 
 /** The `package.json` at `packagePath` (`.agents/universal-plugin.json`), which names the package and

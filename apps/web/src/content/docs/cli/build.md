@@ -160,6 +160,10 @@ package; the skill gets only the built file.
   or `version` (only its embedded version did), and exits 0. In CI, run `plugin build --check`: it
   writes nothing and exits 1 naming each script that is behind. `/universal-plugin:doctor-universal-plugin`
   reports a missing or stale script as `stale-script`.
+- **Make sure the check runs.** A plugin that declares a compiled script while no `package.json`
+  script and no workflow runs `plugin build --check` for it gets a warning on every build, naming the
+  package and the `check` script to add, the one `plugin init` writes. In a workspace each package is
+  judged on its own, so a sibling's check does not cover it.
 - **Keep scripts small.** Over 150 KB the build warns. A skill that needs most of your CLI should call
   the CLI through a [forwarder](#running-the-plugins-own-cli-from-a-skill) instead.
 - **No hidden characters.** rolldown prints a dependency's `'\u{FEFF}'` as the raw character, which

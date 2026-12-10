@@ -1012,6 +1012,32 @@ Feature: plugin build — derive per-vendor manifests
     When I run "universal-plugin plugin build --dry-run"
     Then the exit code is 0
 
+  Scenario: a plugin whose compiled scripts nothing checks is warned about
+    Given the plugin at "packages/b" declares scripts { "skills/demo/scripts/a.mjs": "src/a.ts" }
+    And no package.json script and no workflow runs "plugin build --check" for it
+    When I run "universal-plugin plugin build"
+    Then the exit code is 0
+    And stderr contains "b (packages/b) declares 1 compiled skill script, but no package.json script or CI workflow runs \"plugin build --check\" for it"
+    And stderr contains "\"check\": \"universal-plugin plugin build --check --root packages/b\""
+
+  Scenario: a plugin whose compiled scripts a script checks is not warned about
+    Given the manifest declares scripts { "skills/demo/scripts/a.mjs": "src/a.ts" }
+    And the plugin root's package.json has the script "check": "universal-plugin plugin build --check"
+    When I run "universal-plugin plugin build"
+    Then stderr does not contain "compiled skill script"
+
+  Scenario: a workspace package is not covered by its sibling's check
+    Given "packages/a" and "packages/b" each declare a compiled script
+    And only "packages/a/package.json" has a script running "plugin build --check"
+    When I run "universal-plugin plugin build" in "packages/b"
+    Then stderr contains "b (packages/b) declares 1 compiled skill script"
+
+  Scenario: a workflow check in the plugin's working directory covers it
+    Given the plugin at "packages/a" declares a compiled script
+    And a workflow step with "working-directory: packages/a" runs "universal-plugin plugin build --check --root ."
+    When I run "universal-plugin plugin build" in "packages/a"
+    Then stderr does not contain "compiled skill script"
+
   Scenario: a script entry that cannot be made self-contained fails
     Given the manifest declares harnesses for "claude-code" and scripts { "a.mjs": "src/a.ts" }
     And "src/a.ts" imports "not-installed", which resolves nowhere
