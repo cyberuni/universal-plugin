@@ -285,6 +285,23 @@ not a build step.
     `missing`, `stale` or `version` it prints an error naming each one with its status and exits 1.
     It fails on a stale vendor manifest or catalog too (above).
     `--dry-run` alone still exits 0 whatever it reports, so a caller that reads its rows keeps working.
+  - **A plugin whose compiled scripts nothing checks is warned about** (issue #334). `--check` catches
+    a stale script only where it runs, so a plugin that declares a compiled entry (a `forward` entry
+    does not count: it has no source to fall behind) while nothing runs `plugin build --check` for it
+    warns on every build, `--dry-run` and `--check` included. The warning names the package (its
+    plugin-root `package.json` `name`, else the manifest's), its path in the repository, the count of
+    compiled entries, and the line to add: the `check` script `plugin init` writes
+    ([`plugin/init/`](../init/README.md)), in the repository root's `package.json`, under
+    `check:scripts` when `check` is taken. The exit code is unaffected. A check is found by reading
+    text: the scripts of each `package.json` from the plugin root up to the repository root (and at
+    `packagePath`), and each workflow under `.github/workflows/`. A command counts when it is
+    `plugin build --check`, or, in a workflow, any `plugin build` (a CI build a diff then checks), and
+    its `--root` names this plugin from the file's directory or from a directory the file changes
+    into (`working-directory:`, `cd`, `-C`, `--dir`); with no `--root` it covers the directory it runs
+    in, and a `--root` the text cannot resolve (a variable) counts. A YAML comment line is not read.
+    The rule leans toward finding a check, so a false warning is rare and a missed one is the
+    repository that checks through an indirection the text does not show. In a workspace each package
+    is judged on its own: a sibling's check does not cover it.
   - An entry's object form can also set bundle options (issue #187): `alias` (a map from import
     specifier to the specifier or plugin-root-relative path the bundle resolves instead) and
     `keepNames` (keep function and class names, through minifying too). An option of the wrong shape
@@ -645,6 +662,10 @@ Grouped by use case; 1:1 with [`build.feature`](./build.feature).
 | check: current | rebuilt, nothing changed | `--check passes when every compiled script is current` |
 | check: behind | one source changed, one output deleted | `--check fails naming each compiled script that is behind` |
 | check: dry run stays 0 | a stale script, `--dry-run` | `--dry-run exits 0 when a compiled script is behind` |
+| unchecked: warned | a compiled entry, nothing running `plugin build --check` | `a plugin whose compiled scripts nothing checks is warned about` |
+| unchecked: covered | a `package.json` script running `plugin build --check` | `a plugin whose compiled scripts a script checks is not warned about` |
+| unchecked: sibling | a workspace where only a sibling package is checked | `a workspace package is not covered by its sibling's check` |
+| unchecked: CI | a workflow running `plugin build --check --root .` in the plugin's `working-directory` | `a workflow check in the plugin's working directory covers it` |
 | dynamic import | a dependency calling `import(variable)`, or dynamically importing a module it inlines | `a dynamic import left to run time does not fail a script entry` |
 | bundle options | an entry setting `alias` and `keepNames` | `a script entry's alias and keepNames reach the bundle` |
 | guard: unresolved | an import that resolves nowhere | `a script entry that cannot be made self-contained fails` |

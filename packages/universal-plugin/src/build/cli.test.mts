@@ -291,6 +291,37 @@ test('--check exits 1 naming a missing or stale script, writes nothing, and --dr
 	expect(build('--dry-run').status).toBe(0)
 })
 
+// Scenarios: a plugin whose compiled scripts nothing checks is warned about / is not once a script
+// checks it (issue #334)
+test('warns on a workspace package whose compiled scripts nothing checks, and not once one does', () => {
+	expect(spawnSync('git', ['init', '-q', repo]).status).toBe(0)
+	fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ private: true }))
+	const manifestPath = path.join(workspacePackage, 'plugin.json')
+	const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+	manifest.extensions['org.cyberuni.universal-plugin'].scripts = { 'a.mjs': 'src/a.ts' }
+	fs.writeFileSync(manifestPath, JSON.stringify(manifest))
+	fs.mkdirSync(path.join(workspacePackage, 'src'))
+	fs.writeFileSync(path.join(workspacePackage, 'src/a.ts'), "console.log('a')\n")
+
+	const unchecked = build()
+	expect(unchecked.status).toBe(0)
+	expect(unchecked.stderr).toContain(
+		'warn: pods (packages/pods) declares 1 compiled skill script, but no package.json script or CI workflow runs "plugin build --check" for it',
+	)
+	expect(unchecked.stderr).toContain(
+		'add to the "scripts" of ../../package.json: "check": "universal-plugin plugin build --check --root packages/pods"',
+	)
+	expect(JSON.parse(build('--check', '--format', 'json').stdout).warnings).toEqual([
+		expect.stringContaining('declares 1 compiled skill script'),
+	])
+
+	fs.writeFileSync(
+		path.join(workspacePackage, 'package.json'),
+		JSON.stringify({ name: 'pods', scripts: { check: 'universal-plugin plugin build --check' } }),
+	)
+	expect(build('--check').stderr).not.toContain('compiled skill script')
+})
+
 // Scenarios: --check passes when every derived file is current / fails naming a vendor manifest
 // behind plugin.json / fails naming a vendor manifest that is missing
 test('--check exits 1 naming a stale or missing vendor manifest, and writes nothing', () => {

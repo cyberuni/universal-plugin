@@ -284,6 +284,14 @@ if (build === null) {
 			add('script-compile-failed', 'high', warning, 'fix the entry so every import resolves, then plugin build')
 		} else if (/budget for a compiled skill script/.test(warning)) {
 			add('script-over-budget', 'low', warning, 'have the skill call the installed CLI instead of compiling it in')
+		} else if (/declares \d+ compiled skill scripts?, but no package\.json script or CI workflow runs/.test(warning)) {
+			// Compiled scripts nothing keeps current (issue #334): the build names the script to add.
+			add(
+				'unchecked-scripts',
+				'medium',
+				warning,
+				'add the check script the detail names (the one plugin init writes), or run plugin build --check in CI',
+			)
 		} else if (/(rejects|accepts) (an author|repository)/.test(warning)) {
 			// A metadata form the spec allows and a runtime refuses (issue #260): the fix is in plugin.json.
 			add(
