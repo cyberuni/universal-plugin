@@ -1,5 +1,12 @@
 # universal-plugin
 
+## 0.25.0
+
+### Minor Changes
+
+- 24d5a2c: `doctor-universal-plugin` reports `unchecked-scripts` for a plugin whose compiled skill scripts no `package.json` script or CI workflow checks with `plugin build --check`, naming the package and the script line to add.
+- 24d5a2c: `plugin build` warns when a plugin declares compiled skill scripts while no `package.json` script or CI workflow runs `plugin build --check` for it, naming the package and the `check` script to add.
+
 ## 0.24.2
 
 ### Patch Changes
