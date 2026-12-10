@@ -785,6 +785,42 @@ test('a compiled script on an old version is version drift, not also stale-scrip
 	expect(codes.filter((c) => c === 'version-drift')).toEqual(['version-drift'])
 })
 
+// A plugin whose compiled scripts nothing checks (#334): the build's warning becomes the finding.
+test('compiled scripts that no script or workflow checks are an unchecked-scripts finding', () => {
+	writeScriptManifest('1.0.0')
+	writeSkill('demo')
+	write('src/a.ts', 'console.log(1)\n')
+	write('package.json', '{ "name": "demo-pkg", "private": true }\n')
+
+	expect(findings()).toContain('unchecked-scripts')
+	expect(detail('unchecked-scripts')).toContain('demo-pkg declares 1 compiled skill script')
+	expect(detail('unchecked-scripts')).toContain('"check": "universal-plugin plugin build --check"')
+})
+
+test('compiled scripts a package.json script checks are not reported', () => {
+	writeScriptManifest('1.0.0')
+	writeSkill('demo')
+	write('src/a.ts', 'console.log(1)\n')
+	write(
+		'package.json',
+		'{ "name": "demo-pkg", "private": true, "scripts": { "check": "universal-plugin plugin build --check" } }\n',
+	)
+
+	expect(findings()).not.toContain('unchecked-scripts')
+})
+
+test('compiled scripts a CI workflow checks are not reported', () => {
+	writeScriptManifest('1.0.0')
+	writeSkill('demo')
+	write('src/a.ts', 'console.log(1)\n')
+	write(
+		'.github/workflows/ci.yml',
+		'jobs:\n  check:\n    steps:\n      - run: npx universal-plugin plugin build --check\n',
+	)
+
+	expect(findings()).not.toContain('unchecked-scripts')
+})
+
 // A plugin released with changesets but shipped to no npm package (#234): each gap below leaves the
 // Version Packages PR merging with no tag and no release.
 function seedChangesets(config: object) {
