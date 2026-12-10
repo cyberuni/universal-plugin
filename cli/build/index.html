@@ -260,6 +260,12 @@ writes nothing and exits 1 naming each script that is behind. <code dir="auto">/
 reports a missing or stale script as <code dir="auto">stale-script</code>.</p>
 </li>
 <li>
+<p><strong>Make sure the check runs.</strong> A plugin that declares a compiled script while no <code dir="auto">package.json</code>
+script and no workflow runs <code dir="auto">plugin build --check</code> for it gets a warning on every build, naming the
+package and the <code dir="auto">check</code> script to add, the one <code dir="auto">plugin init</code> writes. In a workspace each package is
+judged on its own, so a sibling’s check does not cover it.</p>
+</li>
+<li>
 <p><strong>Keep scripts small.</strong> Over 150 KB the build warns. A skill that needs most of your CLI should call
 the CLI through a <a href="#running-the-plugins-own-cli-from-a-skill">forwarder</a> instead.</p>
 </li>
