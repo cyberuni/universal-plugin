@@ -248,7 +248,7 @@ For each vendor in `extensions["org.cyberuni.universal-plugin"].vendors`:
 5. Pin any `mcpServers` invocation marked `pinToPluginVersion` to the manifest's version
 6. Translate `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` env vars
 7. Enforce required fields (fails build on missing)
-8. Write to the vendor output path — and for `copilot-cli`, derive the `com.github.copilot/` component tree instead of a manifest
+8. Write to the vendor output path, with the fields in the [fixed order](#field-order-in-vendor-manifests) — and for `copilot-cli`, derive the `com.github.copilot/` component tree instead of a manifest
 
 Then, once per build, every declared script entry is compiled into its `.mjs` (see
 [Compiling skill scripts](#compiling-skill-scripts)), and each repository-local marketplace catalog the repository **already carries**
@@ -256,6 +256,31 @@ has this plugin's entry re-derived, for the vendors just built, so a catalog ent
 the canonical manifest instead of drifting. No catalog is created — that stays with
 [`plugin init --vendor` and `marketplace init`](../marketplace/) — and nothing else in the file
 changes. `--dry-run` reports the refresh as planned and writes nothing.
+
+## Field order in vendor manifests
+
+The build writes each vendor manifest's top-level fields in one fixed order, whatever order
+`plugin.json` and the `harnesses.<vendor>` override declare them in. A reviewer finds `name` first
+and the component paths together, and a diff of a regenerated manifest shows only what changed.
+
+| Group | Fields, in order |
+| --- | --- |
+| Identity | `$schema`, `name`, `displayName`, `version`, `description` |
+| Provenance | `author`, `homepage`, `repository`, `license`, `keywords` |
+| Components | `skills`, `commands`, `agents`, `rules`, `hooks`, `mcpServers`, `lspServers`, `outputStyles`, `themes`, `channels`, `monitors`, `apps` |
+| Dependencies | `dependencies` |
+| Claude Code | `settings`, `userConfig` |
+| Cursor | `publisher`, `logo`, `category`, `tags`, `minClientVersions`, `variables` |
+| Codex | `interface` |
+| Any other field | alphabetical, after all of the above |
+
+A manifest carries only the fields it has; the order says where each one goes. Only the top level is
+ordered: a nested object such as `author` or `interface` keeps the key order you wrote. The order
+depends only on the field names, so building twice writes identical files. Hooks and MCP files the
+build derives, marketplace catalogs, and the canonical `plugin.json` are not reordered.
+
+After you upgrade, the first build rewrites a manifest an older version wrote in another order, and
+`plugin build --check` reports it stale until you commit that rebuild.
 
 ## Governance copies are gone
 
