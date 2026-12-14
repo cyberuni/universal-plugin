@@ -25,6 +25,7 @@ import {
 import { formatCatalogIssues, validateCatalogContent } from '../marketplace/validation.js'
 import { stripPinMarkers } from '../pin/pin.js'
 import { vendorRuleViolations } from '../validate/validation.js'
+import { orderManifestFields } from './field-order.js'
 import { canonicalMetadataWarnings, deliverMetadata } from './metadata.js'
 import { escapingLinks } from './skill-links.js'
 import { addPnpmNames } from './skill-references.js'
@@ -494,7 +495,13 @@ export function buildPlugin(root: string, opts: BuildOptions = {}): BuildResult 
 
 		try {
 			const manifestExists = fs.existsSync(outputPath)
-			writeArtifact(outputPath, derivedJson(outputPath, vendorManifest, indent), opts, written, drift)
+			writeArtifact(
+				outputPath,
+				derivedJson(outputPath, orderManifestFields(vendorManifest), indent),
+				opts,
+				written,
+				drift,
+			)
 			if (hooks?.changed) {
 				if (hooks.hooks) {
 					writeArtifact(derivedHooksPath, derivedJson(derivedHooksPath, hooks.hooks, indent), opts, written, drift)

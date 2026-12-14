@@ -189,6 +189,19 @@ not a build step.
   a rebuild does not fail the repository's formatter check. Only a changed value is laid out fresh.
   A new file, or one with no indentation to read, takes the indentation `.editorconfig` sets for its
   path, then the canonical manifest's, then a tab.
+- **A derived manifest's fields are written in a fixed order** (issue #338) — the build writes a
+  derived vendor manifest's top-level fields in one documented order, whatever order the canonical
+  manifest and the harness override declare them in: identity (`name`, `displayName`, `version`,
+  `description`), provenance (`author`, `homepage`, `repository`, `license`, `keywords`), the
+  component paths, `dependencies`, then each vendor's own fields grouped by vendor. A field the list
+  does not name comes last, in alphabetical (code-point) order. The full list lives in one place, the
+  [build page](../../../../../../apps/web/src/content/docs/cli/build.md#field-order-in-vendor-manifests);
+  the code's list follows it. Only the top level is ordered: a nested object (`author`, `interface`,
+  an inline `mcpServers` map) keeps the key order it was authored in. The order is a pure function of
+  the field names, so building twice writes identical bytes. A derived hooks or MCP file, a refreshed
+  catalog, and the canonical `plugin.json` are not reordered. A manifest a previous version derived in
+  another order is rewritten once, on the first build after the upgrade, and `--check` reports it
+  stale until then.
 - **Repository catalog entries are refreshed, never created** — a catalog entry's `version` is copied
   from the canonical manifest and never authored ([ADR-0010](../../design/decisions/0010-version-policy.md) §3),
   so the build that derives the manifests also re-derives this plugin's entry in each
@@ -613,6 +626,8 @@ Grouped by use case; 1:1 with [`build.feature`](./build.feature).
 |---|---|---|
 | rebuild | an earlier build's manifest, two-space, one-line array, no trailing newline | `a rebuilt vendor manifest keeps the format already on disk` |
 | new file | `.editorconfig` sets 4 spaces, single-line canonical manifest | `a new vendor manifest takes the .editorconfig indentation` |
+| field order | plugin.json and a harness override declaring fields out of order, two unknown | `a derived manifest is written in the documented field order` |
+| field order: stable | a second build over the first's output | `building twice writes identical vendor manifests` |
 
 ### AXI output contract
 

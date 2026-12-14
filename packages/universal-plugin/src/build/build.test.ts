@@ -244,6 +244,52 @@ describe('buildPlugin', () => {
 		expect(fs.readFileSync(out, 'utf8')).toBe('{\n  "name": "x",\n  "version": "0.9.0",\n  "keywords": ["a", "b"]\n}')
 	})
 
+	// Scenario: a derived manifest is written in the documented field order (issue #338)
+	it('writes a derived manifest in the documented field order, whatever order plugin.json has', () => {
+		writeManifest({
+			keywords: ['k'],
+			extensions: up({
+				dependencies: ['dep'],
+				skills: './skills/',
+				harnesses: { 'claude-code': { zeta: 1, userConfig: {}, displayName: 'D', alpha: 2 } },
+			}),
+			license: 'MIT',
+			description: 'd',
+			version: '1.0.0',
+			name: 'x',
+		})
+		buildPlugin(dir)
+		const out = JSON.parse(fs.readFileSync(path.join(dir, '.claude-plugin', 'plugin.json'), 'utf8'))
+		expect(Object.keys(out)).toEqual([
+			'name',
+			'displayName',
+			'version',
+			'description',
+			'license',
+			'keywords',
+			'skills',
+			'dependencies',
+			'userConfig',
+			'alpha',
+			'zeta',
+		])
+	})
+
+	// Scenario: building twice gives identical files (issue #338)
+	it('a second build leaves the derived manifest byte-identical', () => {
+		writeManifest({
+			version: '1.0.0',
+			name: 'x',
+			extensions: up({ skills: './skills/', harnesses: { 'claude-code': { b: 1, a: 2 } } }),
+		})
+		const out = path.join(dir, '.claude-plugin', 'plugin.json')
+		buildPlugin(dir)
+		const first = fs.readFileSync(out, 'utf8')
+		buildPlugin(dir)
+		expect(fs.readFileSync(out, 'utf8')).toBe(first)
+		expect(buildPlugin(dir, { dryRun: true }).rows[0]).toMatchObject({ content: 'unchanged' })
+	})
+
 	it('a new vendor manifest takes the .editorconfig indentation', () => {
 		fs.writeFileSync(path.join(dir, '.editorconfig'), 'root = true\n[*.json]\nindent_style = space\nindent_size = 4\n')
 		writeManifest({ name: 'x', extensions: up({ harnesses: { 'claude-code': {} } }) })

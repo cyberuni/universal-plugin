@@ -780,6 +780,20 @@ Feature: plugin build — derive per-vendor manifests
     When I run "universal-plugin plugin build"
     Then ".claude-plugin/plugin.json" is indented with four spaces and ends in a newline
 
+  Scenario: a derived manifest is written in the documented field order
+    Given the manifest declares, in this order, keywords, extensions, license, description, version, and name
+    And the extensions namespace declares dependencies and skills
+    And harnesses.claude-code sets "zeta", "userConfig", "displayName", and "alpha"
+    When I run "universal-plugin plugin build"
+    Then ".claude-plugin/plugin.json" has its top-level fields in the order name, displayName, version, description, license, keywords, skills, dependencies, userConfig, alpha, zeta
+
+  Scenario: building twice writes identical vendor manifests
+    Given the manifest declares harnesses for "claude-code" with fields "b" and "a"
+    And "universal-plugin plugin build" has run
+    When I run "universal-plugin plugin build" again
+    Then ".claude-plugin/plugin.json" is byte-identical to the first build's
+    And "universal-plugin plugin build --check" exits 0
+
   # ── AXI output contract ──
 
   Scenario: a successful build prints a TOON result with per-vendor status and aggregate
