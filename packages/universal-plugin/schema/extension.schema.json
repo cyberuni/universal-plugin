@@ -56,7 +56,7 @@
 		},
 		"scripts": {
 			"type": "object",
-			"description": "The .mjs files 'plugin build' writes into skill folders. Keyed by the output path, relative to the plugin root (e.g. skills/doctor/scripts/doctor.mjs). Each value is a compiled script (a source path, or { source, command?, alias?, keepNames? }) or a CLI forwarder ({ forward } or { forward, package, version }). Never written to a derived manifest. Reference: https://cyberuni.github.io/universal-plugin/reference/scripts/",
+			"description": "The .mjs files 'plugin build' writes into skill folders. Keyed by the output path, relative to the plugin root (e.g. skills/doctor/scripts/doctor.mjs). Each value is a compiled script (a source path, or { source, command?, alias?, keepNames? }) or a CLI forwarder ({ forward } or { forward, package, version }). Never written to a derived manifest. Guide: https://cyberuni.github.io/universal-plugin/concepts/scripts-in-skills/",
 			"propertyNames": {
 				"pattern": "\\.mjs$"
 			},

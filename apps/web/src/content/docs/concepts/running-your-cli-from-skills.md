@@ -84,9 +84,8 @@ specifiers to `.ts`.
    ```
 
    For a CLI another package ships, name the package and pin the exact version the `npx` rung runs:
-   `{ "forward": "other-cli", "package": "other-pkg", "version": "2.1.0" }`. The
-   [`scripts` reference](../../reference/scripts/#cli-forwarder) defines both forms and every key
-   they take.
+   `{ "forward": "other-cli", "package": "other-pkg", "version": "2.1.0" }`. See
+   [Another package's CLI](../scripts-in-skills/#another-packages-cli).
 
 2. Run `plugin build` and commit the forwarder it writes. In CI, `plugin build --check` exits 1 when
    one is missing, stale or on another version. See
@@ -117,7 +116,7 @@ it with every other place the version lives. Wire that into your release:
 `publish check-version` compares the forwarder's version with the rest.
 
 A forwarder for another package keeps the version its entry pins: no stamp moves it and no drift
-check compares it. The [pinned form](../../reference/scripts/#cli-forwarder) says how to move it.
+check compares it. To move it, edit `version` in the entry and rebuild.
 
 ## Why not the alternatives
 
