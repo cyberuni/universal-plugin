@@ -62,6 +62,10 @@ export default defineConfig({
 						{ label: 'config', slug: 'cli/config' },
 					],
 				},
+				{
+					label: 'plugin.json Reference',
+					items: [{ label: 'scripts', slug: 'reference/scripts' }],
+				},
 			],
 		}),
 	],

@@ -20,7 +20,7 @@ universal-plugin plugin build [options]
 | `--verbose` | Print field-by-field transformation decisions |
 | `--clean` | Delete generated manifests before building |
 | `--strict-dependencies` | Fail when a refreshed catalog cannot resolve a declared dependency |
-| `--check` | Write nothing; exit 1 when a vendor manifest, catalog, compiled script or forwarder is missing or stale, or a script is on another version |
+| `--check` | Write nothing; exit 1 when a vendor manifest, catalog, compiled script or forwarder is missing or stale, a script is on another version, or a script entry is refused |
 | `--root <path>` | Plugin root directory (default: current directory) |
 | `--format json` | Output as JSON |
 
@@ -32,7 +32,8 @@ writes nothing. It exits 1, naming each file with its status, when:
 - a vendor manifest is `missing` or `stale`. A vendor is stale when any file it derives (its manifest,
   a derived hooks or mcp file, a file under `com.github.copilot/`) would be written with other bytes;
 - a repository catalog the build refreshes would change; or
-- a compiled script or forwarder is behind (see [Compiling skill scripts](#compiling-skill-scripts)).
+- a compiled script or forwarder is behind (see [Compiling skill scripts](#compiling-skill-scripts)),
+  or a `scripts` entry is [refused](../../reference/scripts/#refused-entries).
 
 The comparison is by content, not by modification time, so a fresh checkout passes. To fix a failure,
 run `universal-plugin plugin build` and commit the result. `--dry-run` reports the same statuses in its
@@ -134,7 +135,8 @@ So declare each script a skill runs as an entry, and the build compiles it into 
 ```
 
 Both paths are relative to the plugin root. The source, its tests and its stories stay in your
-package; the skill gets only the built file.
+package; the skill gets only the built file. The [`scripts` reference](../../reference/scripts/) lists
+every key an entry takes and every entry the build refuses.
 
 - **Node built-ins stay imports; everything else is inlined.** An entry that imports only Node
   built-ins and its own files keeps readable output. One that inlines a dependency is minified. An
@@ -143,9 +145,8 @@ package; the skill gets only the built file.
 - **A dynamic import of a variable stays.** `import(id)` with a specifier known only at run time is
   left in the output for Node to resolve then, so a library that loads plugins this way still
   compiles.
-- **Set bundle options per entry.** The object form also takes `alias`, a map from an import to the
-  package specifier or plugin-root-relative path to bundle instead, and `keepNames`, which keeps
-  function and class names for code that reads them at run time:
+- **Set bundle options per entry** with
+  [`alias` and `keepNames`](../../reference/scripts/#compiled-script):
 
   ```json
   "skills/ref/scripts/ref.mjs": {
@@ -170,8 +171,6 @@ package; the skill gets only the built file.
   skill checks reject because it can hide instructions. The build writes every invisible character
   inside a string, template or regular-expression literal back as a `\uXXXX` escape. One it cannot
   escape, such as one in a comment, warns with its file, line and code point.
-- **The scripts declaration is build input.** It never reaches a vendor manifest, and `--vendor` does
-  not narrow it.
 
 Each compiled file starts with a header that names its source and embeds the script's data:
 
@@ -200,7 +199,9 @@ script that is behind only on its version is reported there, as `version-drift`,
 A skill runs a CLI through a forwarding script named after it
 ([ADR-0022](https://github.com/cyberuni/universal-plugin/blob/main/packages/universal-plugin/.agents/spec/design/decisions/0022-skills-run-the-own-cli-through-a-forwarding-script.md)).
 [Running your CLI from skills](../../concepts/running-your-cli-from-skills/) explains the approach, how
-the forwarder picks a CLI, and the release wiring. This section lists what the build does with it.
+the forwarder picks a CLI, and the release wiring. The
+[`scripts` reference](../../reference/scripts/#cli-forwarder) defines the own and pinned forms and
+the keys each takes. This section lists what the build does with them.
 
 ```json
 "scripts": {
@@ -209,18 +210,17 @@ the forwarder picks a CLI, and the release wiring. This section lists what the b
 }
 ```
 
-- **The own form** names a bin of the `package.json` at `packagePath`. The forwarder embeds that
-  package, the bin and `plugin.json`'s version, which `plugin version` restamps and
-  `publish check-version` compares.
-- **The pinned form** names another package and an exact version. No stamp moves it and no drift
-  check compares it; a changed pin makes the file `stale` until the next build.
-- **The file is written, not compiled.** It must be named `<bin>.mjs`, and it takes no `source`,
-  `command`, `alias` or `keepNames`. It has no hashbang; the skill runs it with `node`.
+- **The file is written from a template, not compiled.** It carries the same header a compiled script
+  does, with `package`, `bin`, `version`, and `forward` set to `"own"` or `"pinned"`. It has no
+  hashbang; the skill runs it with `node`.
+- **The own form embeds `plugin.json`'s version.** `plugin version` restamps it and
+  `publish check-version` compares it.
+- **The pinned form embeds the version its entry pins.** No stamp moves it and no drift check
+  compares it. A changed pin in `plugin.json` makes the file `stale` until the next build.
 - **Rows and `--check` treat it like any script:** `unchanged`, `missing`, `stale`, or `version`.
-- **A malformed entry fails and writes nothing:** a file not named `<bin>.mjs`, a bin the own
-  package does not declare, another package without an exact `version`, a `version` on the own form,
-  or a plugin that ships to no package. It reports a `failed` row under its declared path, so the
-  build and `--check` both exit 1. The other entries still build.
+- **A refused entry writes nothing.** It reports a `failed` row under its declared path, so the build
+  and `--check` both exit 1. The other entries still build. The
+  [`scripts` reference](../../reference/scripts/#refused-entries) lists what is refused.
 
 ### Launchers are gone
 

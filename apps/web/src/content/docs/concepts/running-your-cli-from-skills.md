@@ -45,6 +45,9 @@ scripts/<cli-name>.mjs
 The first rung is your checkout. A skill linked through a symlink resolves to it too, because the walk
 starts from the real path. The second rung covers every install.
 
+The forwarder never looks on `PATH` or in your `node_modules`. Outside a checkout of the package it
+always runs `<package>@<version>`, the exact version written into it.
+
 A git-sourced install has your `package.json` and bin but no build output, because the output is
 gitignored. So the forwarder runs the checkout only when the bin can load. The bin file has to exist,
 and so does every file it names by a literal relative path, such as `import '../esm/cli.js'` or
@@ -80,8 +83,10 @@ specifiers to `.ts`.
    }
    ```
 
-   For a CLI another package ships, name the package and pin its version:
-   `{ "forward": "other-cli", "package": "other-pkg", "version": "2.1.0" }`.
+   For a CLI another package ships, name the package and pin the exact version the `npx` rung runs:
+   `{ "forward": "other-cli", "package": "other-pkg", "version": "2.1.0" }`. The
+   [`scripts` reference](../../reference/scripts/#cli-forwarder) defines both forms and every key
+   they take.
 
 2. Run `plugin build` and commit the forwarder it writes. In CI, `plugin build --check` exits 1 when
    one is missing, stale or on another version. See
@@ -109,8 +114,10 @@ it with every other place the version lives. Wire that into your release:
   [full config](../../skills/init-universal-plugin/#releasing-with-semantic-release) is on the
   `init-universal-plugin` page.
 
-`publish check-version` compares the forwarder's version with the rest. A forwarder for another
-package keeps the version its entry pins: no stamp moves it and no drift check compares it.
+`publish check-version` compares the forwarder's version with the rest.
+
+A forwarder for another package keeps the version its entry pins: no stamp moves it and no drift
+check compares it. The [pinned form](../../reference/scripts/#cli-forwarder) says how to move it.
 
 ## Why not the alternatives
 
