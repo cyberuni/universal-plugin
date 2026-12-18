@@ -20,7 +20,7 @@ universal-plugin plugin build [options]
 | `--verbose` | Print field-by-field transformation decisions |
 | `--clean` | Delete generated manifests before building |
 | `--strict-dependencies` | Fail when a refreshed catalog cannot resolve a declared dependency |
-| `--check` | Write nothing; exit 1 when a vendor manifest, catalog, compiled script or forwarder is missing or stale, or a script is on another version |
+| `--check` | Write nothing; exit 1 when a vendor manifest, catalog, compiled script or forwarder is missing or stale, a script is on another version, or a script entry is refused |
 | `--root <path>` | Plugin root directory (default: current directory) |
 | `--format json` | Output as JSON |
 
@@ -32,7 +32,8 @@ writes nothing. It exits 1, naming each file with its status, when:
 - a vendor manifest is `missing` or `stale`. A vendor is stale when any file it derives (its manifest,
   a derived hooks or mcp file, a file under `com.github.copilot/`) would be written with other bytes;
 - a repository catalog the build refreshes would change; or
-- a compiled script or forwarder is behind (see [Compiling skill scripts](#compiling-skill-scripts)).
+- a compiled script or forwarder is behind (see [Compiling skill scripts](#compiling-skill-scripts)),
+  or a `scripts` entry is [refused](#refused-script-entries).
 
 The comparison is by content, not by modification time, so a fresh checkout passes. To fix a failure,
 run `universal-plugin plugin build` and commit the result. `--dry-run` reports the same statuses in its
@@ -111,14 +112,9 @@ Skill names printed by a CLI script are not rewritten.
 
 ## Compiling skill scripts
 
-A skill does not always travel with its package. pnpm 12.11 links the skills of a project's direct
-dependencies into the agent's skill directory one folder at a time, and falls back to a copy
-([pnpm docs](https://pnpm.io/agent-skills)). A plugin cache keeps only what the plugin ships. A script
-that climbs out of the skill to reach the package's CLI finds nothing in a copy, and Node refuses to
-run a TypeScript file from `node_modules`.
-
-So declare each script a skill runs as an entry, and the build compiles it into one self-contained
-`.mjs` inside the skill:
+A skill can carry a script bundled from your source
+([Shipping scripts with skills](../../concepts/scripts-in-skills/) explains why and when). Declare
+each one as an entry, and the build compiles it into one self-contained `.mjs` inside the skill:
 
 ```json
 {
@@ -166,12 +162,11 @@ package; the skill gets only the built file.
   judged on its own, so a sibling's check does not cover it.
 - **Keep scripts small.** Over 150 KB the build warns. A skill that needs most of your CLI should call
   the CLI through a [forwarder](#running-the-plugins-own-cli-from-a-skill) instead.
+- **One command per entry.** The build warns when two entries declare the same `command`.
 - **No hidden characters.** rolldown prints a dependency's `'\u{FEFF}'` as the raw character, which
   skill checks reject because it can hide instructions. The build writes every invisible character
   inside a string, template or regular-expression literal back as a `\uXXXX` escape. One it cannot
   escape, such as one in a comment, warns with its file, line and code point.
-- **The scripts declaration is build input.** It never reaches a vendor manifest, and `--vendor` does
-  not narrow it.
 
 Each compiled file starts with a header that names its source and embeds the script's data:
 
@@ -200,7 +195,9 @@ script that is behind only on its version is reported there, as `version-drift`,
 A skill runs a CLI through a forwarding script named after it
 ([ADR-0022](https://github.com/cyberuni/universal-plugin/blob/main/packages/universal-plugin/.agents/spec/design/decisions/0022-skills-run-the-own-cli-through-a-forwarding-script.md)).
 [Running your CLI from skills](../../concepts/running-your-cli-from-skills/) explains the approach, how
-the forwarder picks a CLI, and the release wiring. This section lists what the build does with it.
+the forwarder picks a CLI, and the release wiring.
+[Shipping scripts with skills](../../concepts/scripts-in-skills/#run-a-cli-from-the-skill) explains
+the own and pinned forms. This section lists what the build does with them.
 
 ```json
 "scripts": {
@@ -209,18 +206,32 @@ the forwarder picks a CLI, and the release wiring. This section lists what the b
 }
 ```
 
-- **The own form** names a bin of the `package.json` at `packagePath`. The forwarder embeds that
-  package, the bin and `plugin.json`'s version, which `plugin version` restamps and
-  `publish check-version` compares.
-- **The pinned form** names another package and an exact version. No stamp moves it and no drift
-  check compares it; a changed pin makes the file `stale` until the next build.
-- **The file is written, not compiled.** It must be named `<bin>.mjs`, and it takes no `source`,
-  `command`, `alias` or `keepNames`. It has no hashbang; the skill runs it with `node`.
+- **The file is written from a template, not compiled.** It must be named `<bin>.mjs`, and it takes
+  no `source`, `command`, `alias` or `keepNames`. It carries the same header a compiled script does,
+  with `package`, `bin`, `version`, and `forward` set to `"own"` or `"pinned"`. It has no hashbang;
+  the skill runs it with `node`.
+- **The own form embeds `plugin.json`'s version.** `plugin version` restamps it and
+  `publish check-version` compares it.
+- **The pinned form embeds the version its entry pins.** No stamp moves it and no drift check
+  compares it. A changed pin in `plugin.json` makes the file `stale` until the next build.
 - **Rows and `--check` treat it like any script:** `unchanged`, `missing`, `stale`, or `version`.
-- **A malformed entry fails and writes nothing:** a file not named `<bin>.mjs`, a bin the own
-  package does not declare, another package without an exact `version`, a `version` on the own form,
-  or a plugin that ships to no package. It reports a `failed` row under its declared path, so the
-  build and `--check` both exit 1. The other entries still build.
+- **The own form needs a package and a version.** The build refuses it when the plugin ships to no
+  package, when the bin is not one the package declares, when the entry sets `version`, or when
+  `plugin.json` has no `version`.
+- **The pinned form needs an exact version.** The build refuses another package's forwarder with no
+  `version`, or with a range or tag.
+
+### Refused script entries
+
+The build refuses a `scripts` entry it cannot write: an output path that is not a `.mjs` file inside
+the plugin root, a compiled script with no `source` or an option of the wrong type, or a forwarder
+that breaks a rule above. It writes nothing for that entry and reports a `failed` row under its
+declared path, with the reason. `plugin build` and `--check` both exit 1. The other entries still
+build.
+
+The `scripts` property of `schema/extension.schema.json` flags most of these in your editor. It cannot
+read `package.json` or compare a key with its value, so only the build checks the bin and the file
+name.
 
 ### Launchers are gone
 

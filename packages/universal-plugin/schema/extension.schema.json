@@ -56,7 +56,7 @@
 		},
 		"scripts": {
 			"type": "object",
-			"description": "Skill script entries 'plugin build' compiles into self-contained .mjs files. Keyed by the output path, relative to the plugin root (e.g. skills/doctor/scripts/doctor.mjs); each value is the source path, relative to the plugin root, or { source, command } where command is the CLI command path the entry runs. Never written to a derived manifest.",
+			"description": "The .mjs files 'plugin build' writes into skill folders. Keyed by the output path, relative to the plugin root (e.g. skills/doctor/scripts/doctor.mjs). Each value is a compiled script (a source path, or { source, command?, alias?, keepNames? }) or a CLI forwarder ({ forward } or { forward, package, version }). Never written to a derived manifest. Guide: https://cyberuni.github.io/universal-plugin/concepts/scripts-in-skills/",
 			"propertyNames": {
 				"pattern": "\\.mjs$"
 			},
@@ -64,21 +64,65 @@
 				"oneOf": [
 					{
 						"type": "string",
-						"minLength": 1
+						"minLength": 1,
+						"description": "A compiled script: the source file, relative to the plugin root, that 'plugin build' bundles into one self-contained .mjs."
 					},
 					{
 						"type": "object",
+						"description": "A compiled script with options.",
 						"required": ["source"],
 						"additionalProperties": false,
 						"properties": {
 							"source": {
 								"type": "string",
-								"minLength": 1
+								"minLength": 1,
+								"description": "The source file, relative to the plugin root, that 'plugin build' bundles into one self-contained .mjs."
 							},
 							"command": {
 								"type": "string",
-								"minLength": 1,
+								"pattern": "\\S",
 								"description": "The CLI command path this entry runs (e.g. 'plugin build'). Every compiled script carries the map of these to their entries."
+							},
+							"alias": {
+								"type": "object",
+								"description": "Import specifier to the package specifier or plugin-root-relative path to bundle in its place.",
+								"propertyNames": {
+									"minLength": 1
+								},
+								"additionalProperties": {
+									"type": "string",
+									"minLength": 1
+								}
+							},
+							"keepNames": {
+								"type": "boolean",
+								"description": "Keep the names of functions and classes, for code that reads them at run time."
+							}
+						}
+					},
+					{
+						"type": "object",
+						"description": "A CLI forwarder: a thin script, written from a template rather than compiled, that passes every argument to the CLI. The output file must be named <forward>.mjs; a skill runs it as 'node <skill folder>/scripts/<forward>.mjs <args>'. In a checkout of the package whose bin can load, it runs that bin; anywhere else it runs 'npx -y <package>@<version>'. { forward } alone names a bin of the plugin's own package and takes its version from plugin.json, which 'plugin version' restamps. { forward, package, version } forwards to another package's CLI at the version pinned here.",
+						"required": ["forward"],
+						"additionalProperties": false,
+						"dependentRequired": {
+							"version": ["package"]
+						},
+						"properties": {
+							"forward": {
+								"type": "string",
+								"pattern": "^[\\w@.-][\\w.-]*$",
+								"description": "The bin name of the CLI to forward to. The output file must be named <forward>.mjs."
+							},
+							"package": {
+								"type": "string",
+								"minLength": 1,
+								"description": "The npm package that ships the bin, when it is not the plugin's own package. Naming the own package is the same as leaving it out."
+							},
+							"version": {
+								"type": "string",
+								"pattern": "^\\d+\\.\\d+\\.\\d+(?:-[\\w.-]+)?(?:\\+[\\w.-]+)?$",
+								"description": "The exact version of package that the npx fallback runs. Required for another package's CLI and refused for the own package, whose version plugin.json carries. 'plugin version' never moves it: edit it here, then run 'plugin build'."
 							}
 						}
 					}
