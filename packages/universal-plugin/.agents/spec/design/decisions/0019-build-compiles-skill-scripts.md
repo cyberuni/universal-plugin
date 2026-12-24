@@ -53,7 +53,11 @@ So a script a skill runs has to be one file that reaches back into nothing.
    as clibuilder's `run()` ([clibuilder#688](https://github.com/clibuilder/clibuilder/issues/688)),
    renders a reference to another command from it: a sibling script as `node <real path>`, else
    `pnpm exec <bin>`, else `npx <package>@<version>`. The build is the only step that knows every
-   entry. universal-plugin depends on no such library.
+   entry. universal-plugin depends on no such library. A compiled output under
+   `skills/<skill>/evals/` is a test fixture rather than a shipped command and embeds no `version`
+   ([cyber-sdd#361](https://github.com/cyberuni/cyber-sdd/issues/361)): an eval runner that hashes a
+   case's files would otherwise rerun it after every release. A forwarder keeps its version, which it
+   runs.
 7. **The version comes from `plugin.json`, never `package.json`.** The build never decides a version
    (#179). `plugin version` is the stamp: it writes the new version into each compiled script's
    header, and nothing else in the file, in the same run that stamps `plugin.json`. The pin stamp

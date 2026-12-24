@@ -290,6 +290,10 @@ not a build step.
     the `packagePath` `package.json` (`null` without one), the canonical `plugin.json`'s version
     (never `package.json`'s), the file's own path, and every declared command path mapped to its
     entry. A hashbang in the code stays the first line.
+  - A compiled output under a skill's evals folder (`skills/<skill>/evals/**`) is a test fixture, not
+    a command the skill ships: its header has no `version` key, so a release leaves the file unchanged
+    and does not mark the eval cases that use it as out of date. A file that still carries one reports
+    `stale`. A forwarder there keeps its version, which its `npx` fallback runs.
   - The result carries one `scripts` row per entry. A write reports `compiled` or `unchanged`;
     `--dry-run` writes nothing and reports `unchanged`, `missing`, `stale` (anything but the embedded
     version differs), or `version` (only the embedded version differs — drift, which
@@ -671,6 +675,10 @@ Grouped by use case; 1:1 with [`build.feature`](./build.feature).
 | inline | an entry importing an installed package | `a script entry's dependencies are inlined and minified` |
 | header | `packagePath` with a bin, a command on the entry | `a compiled script embeds the package, bin, plugin version and command map` |
 | not a component | any `scripts` declaration | `the scripts declaration never reaches a derived manifest` |
+| header: eval fixture | an output under `skills/<skill>/evals/` | `a compiled script under a skill's evals folder embeds no version` |
+| header: eval forwarder | a `forward` entry under `skills/<skill>/evals/` | `a forwarder under a skill's evals folder keeps its version` |
+| release: eval fixture | only `plugin.json`'s version moved | `a version bump leaves a compiled eval script unchanged` |
+| eval fixture: old header | a fixture still carrying a version | `--dry-run reports a compiled eval script that carries a version as stale` |
 | dry run: current | rebuilt, nothing changed | `--dry-run reports a current compiled script as unchanged` |
 | dry run: stale | the source changed | `--dry-run reports a compiled script behind its source as stale` |
 | dry run: version | only `plugin.json`'s version moved | `--dry-run reports a compiled script behind only on its version as version` |

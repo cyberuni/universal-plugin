@@ -36,8 +36,9 @@ export interface ScriptData {
 	package: string | null
 	/** The package's bin name, for `pnpm exec <bin>`; `null` when it declares none. */
 	bin: string | null
-	/** The plugin version, from the canonical `plugin.json` — never from `package.json` (#179). */
-	version: string | null
+	/** The plugin version, from the canonical `plugin.json` — never from `package.json` (#179). Absent,
+	 *  not `null`, in an eval fixture (see `isEvalFixture`), which no release should change. */
+	version?: string | null
 	/** This script's own path, relative to the plugin root. */
 	entry: string
 	/** Command path → the entry that runs it, relative to the plugin root. */
@@ -67,6 +68,13 @@ export const SIZE_BUDGET_BYTES = 150 * 1024
 
 const HEADER_PREFIX = '// Compiled by `universal-plugin plugin build` from '
 const DATA_PREFIX = `globalThis.${SCRIPT_GLOBAL} = `
+
+/** Whether an output is a skill's test fixture (`skills/<skill>/evals/**`) rather than a command it
+ *  ships. A compiled fixture embeds no version: an eval runner that hashes its files would otherwise
+ *  see every case that uses one as changed by a release that changed nothing else. */
+export function isEvalFixture(output: string): boolean {
+	return /^skills\/[^/]+\/evals\//.test(output)
+}
 
 /** A declared entry the parser refused: its output as declared, and what it names as its source. */
 export interface RejectedEntry {
@@ -263,7 +271,8 @@ export function compareScript(existing: string | null, compiled: string): Script
 	if (existing === null) return 'missing'
 	if (existing === compiled) return 'unchanged'
 	const expected = embeddedData(compiled)
-	if (expected === null) return 'stale'
+	// With no version to stamp, any difference is one the build has to write.
+	if (expected === null || expected.version === undefined) return 'stale'
 	return stampScript(existing, expected.version) === compiled ? 'version' : 'stale'
 }
 
@@ -271,8 +280,9 @@ export function compareScript(existing: string | null, compiled: string): Script
  *  `plugin version` applies (#179). `null` when the file carries no header or already holds it. */
 export function stampScript(content: string, version: string | null): string | null {
 	const data = embeddedData(content)
-	// A forwarder to another package keeps the version its entry pins (ADR-0022 §5).
-	if (data === null || data.version === version || data.forward === 'pinned') return null
+	// A forwarder to another package keeps the version its entry pins (ADR-0022 §5), and a script
+	// compiled with no version, such as an eval fixture, gets none.
+	if (data === null || data.version === undefined || data.version === version || data.forward === 'pinned') return null
 	return content.replace(
 		`${DATA_PREFIX}${JSON.stringify(data)};`,
 		`${DATA_PREFIX}${JSON.stringify({ ...data, version })};`,

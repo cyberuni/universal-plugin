@@ -256,6 +256,13 @@ describe('checkVersionDrift — compiled skill scripts (#177)', () => {
 		expect(result.surfaces.map((s) => s.path)).not.toContain('skills/a/scripts/x.mjs')
 	})
 
+	it('a compiled script with no version key is not a surface', () => {
+		const content = compiled('1.0.0').replace('"version":"1.0.0",', '')
+		const result = checkVersionDrift(state({ ...npm, skillFiles: [{ path: 'skills/a/evals/a.mjs', content }] }))
+		expect(result.drifted).toEqual([])
+		expect(result.surfaces.map((s) => s.path)).not.toContain('skills/a/evals/a.mjs')
+	})
+
 	it('a compiled script on the version is not drift', () => {
 		expect(
 			drifted(state({ ...npm, skillFiles: [{ path: 'skills/a/scripts/a.mjs', content: compiled('1.2.3') }] })),

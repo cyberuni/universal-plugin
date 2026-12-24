@@ -180,7 +180,9 @@ globalThis.__SKILL_SCRIPT__ = {
 
 `package` and `bin` come from the `package.json` at `packagePath`. `version` comes from `plugin.json`,
 never `package.json`, because the build never decides a version: `plugin version` stamps it into
-`plugin.json` and into each compiled script's header in the same run. `commands`
+`plugin.json` and into each compiled script's header in the same run. A compiled script under
+`skills/<skill>/evals/` is a test fixture, so its header has no `version`: a release that changes
+only the version leaves it, and the eval cases that hash it, unchanged. `commands`
 maps every entry's declared command path to its file, so the code a script inlines can turn a pointer
 to another command into a command line the agent can run: a sibling script as
 `node <real path>`, else `pnpm exec <bin>`, else `npx <package>@<version>`. The build ships the data;

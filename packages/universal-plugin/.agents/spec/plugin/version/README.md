@@ -141,7 +141,9 @@ One call writes all of these, and a failing guard writes none.
   excluded entirely.
 - **`.plugin/pins.json`**, the key-sorted map of own and workspace pins.
 - **Compiled skill scripts.** Each file under the skills directory that carries a compiled-script
-  header has the header's `version` rewritten to the new one, and nothing else in the file. The pin
+  header has the header's `version` rewritten to the new one, and nothing else in the file. A header
+  with no `version` key, as a compiled eval fixture has ([`plugin/build/`](../build/README.md)), is
+  left as it is. The pin
   stamp skips these files: a pin the compiled code inlines came from its source, so rewriting it
   would leave the script behind its source. A script behind its source is `plugin build`'s to
   re-derive. Stamped rows read `stamped`, and `--no-build` does not skip them.
@@ -192,7 +194,7 @@ missed sync fails the release PR rather than the published package.
   version (`<version>`, `latest`, a range). A compiled skill script
   ([ADR-0019](../../design/decisions/0019-build-compiles-skill-scripts.md)) is compared by the version
   its header embeds (kind `compiled-script`), and only by that: a pin its inlined code carries is not
-  a second surface, and a script whose source moved on is `plugin build`'s `stale` report, not drift.
+  a second surface, a header with no `version` key is not compared, and a script whose source moved on is `plugin build`'s `stale` report, not drift.
   An own-package CLI forwarder ([ADR-0022](../../design/decisions/0022-skills-run-the-own-cli-through-a-forwarding-script.md))
   is a `compiled-script` surface too; a pinned forwarder for another package is not compared.
   One file is never reported twice.
@@ -422,6 +424,7 @@ Grouped by concern; 1:1 with [`version.feature`](./version.feature).
 | mcp untouched | file with nothing to move | `an mcp file with nothing to move is left unwritten` |
 | mcp warn | marked entry, command not a runner | `a marked entry that cannot be stamped warns and does not fail` |
 | compiled script | a compiled script at the old version | `a compiled script's embedded version is stamped and nothing else in it` |
+| eval fixture | a compiled script with no `version` key | `a compiled script with no version key is not stamped or compared` |
 | pinned forwarder | a forwarder for another package | `a pinned forwarder keeps its version` |
 | dry run | `--dry-run` | `--dry-run plans every stamped place and writes none` |
 
