@@ -970,6 +970,30 @@ Feature: plugin build — derive per-vendor manifests
     When I run "universal-plugin plugin build"
     Then "skills/demo/scripts/a.mjs" assigns globalThis.__SKILL_SCRIPT__ = { "package": "@acme/demo", "bin": "demo", "version": "1.2.3", "entry": "skills/demo/scripts/a.mjs", "commands": { "task get": "skills/demo/scripts/a.mjs" } }
 
+  Scenario: a compiled script under a skill's evals folder embeds no version
+    Given plugin.json carries version "1.2.3"
+    And the manifest declares scripts { "skills/demo/evals/setup/s.mjs": "src/a.ts", "skills/demo/scripts/a.mjs": "src/a.ts" }
+    When I run "universal-plugin plugin build"
+    Then the header of "skills/demo/evals/setup/s.mjs" has no "version" key
+    And the header of "skills/demo/scripts/a.mjs" embeds version "1.2.3"
+
+  Scenario: a forwarder under a skill's evals folder keeps its version
+    Given plugin.json carries version "1.2.3"
+    And the manifest declares scripts { "skills/demo/evals/demo.mjs": { "forward": "demo" } } for its own package
+    When I run "universal-plugin plugin build"
+    Then the header of "skills/demo/evals/demo.mjs" embeds version "1.2.3"
+
+  Scenario: a version bump leaves a compiled eval script unchanged
+    Given "skills/demo/evals/setup/s.mjs" was compiled at plugin version "1.0.0"
+    And plugin.json now carries version "1.1.0" and the source is unchanged
+    When I run "universal-plugin plugin build --dry-run --format json"
+    Then the result's scripts lists "skills/demo/evals/setup/s.mjs" with status "unchanged"
+
+  Scenario: --dry-run reports a compiled eval script that carries a version as stale
+    Given "skills/demo/evals/setup/s.mjs" was compiled with a "version" key in its header
+    When I run "universal-plugin plugin build --dry-run --format json"
+    Then the result's scripts lists "skills/demo/evals/setup/s.mjs" with status "stale"
+
   Scenario: the scripts declaration never reaches a derived manifest
     Given the manifest declares harnesses for "claude-code" and scripts { "skills/demo/scripts/a.mjs": "src/a.ts" }
     When I run "universal-plugin plugin build"

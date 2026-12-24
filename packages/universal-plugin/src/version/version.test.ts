@@ -348,6 +348,13 @@ describe('planVersion — stamp compiled skill scripts (#177)', () => {
 		expect(embeddedData(result.files[0]?.content ?? '')?.version).toBe('1.3.0')
 	})
 
+	it('leaves a script compiled with no version key, such as an eval fixture, as it is', () => {
+		const { version: _, ...fixture } = data('1.2.3')
+		const content = composeScript('run()\n', { output: rel, source: 'src/a.ts' }, fixture)
+		const result = plan({ ...own, skillFiles: [{ path: rel, content }] }, '1.3.0')
+		expect(result.files).toEqual([])
+	})
+
 	it('leaves a pin the compiled code inlines to the build', () => {
 		const content = compiled('1.2.3', "spawn('npx my-cli@1.2.3 go')\n")
 		const result = plan({ ...own, skillFiles: [{ path: rel, content }] }, '1.3.0')

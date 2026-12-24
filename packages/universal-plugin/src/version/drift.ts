@@ -115,7 +115,8 @@ export function checkVersionDrift(state: DriftState): DriftResult {
 		const data = file.path.endsWith('.mjs') ? embeddedData(file.content) : null
 		// A forwarder to another package carries that package's pinned version, not this plugin's (ADR-0022).
 		if (data === null || data.forward === 'pinned') continue
-		if (data.version !== null) surfaces.push({ path: file.path, kind: 'compiled-script', version: data.version })
+		if (typeof data.version === 'string')
+			surfaces.push({ path: file.path, kind: 'compiled-script', version: data.version })
 	}
 
 	for (const { path, servers } of state.mcpServers ?? []) {

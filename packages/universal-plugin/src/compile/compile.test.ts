@@ -76,6 +76,45 @@ describe('compileScripts', () => {
 		})
 	})
 
+	it("leaves the version out of a script under a skill's evals folder, so a release keeps it unchanged", async () => {
+		const scripts = {
+			'skills/a/evals/setup/s.mjs': 'src/a.ts',
+			'skills/a/scripts/evals/b.mjs': 'src/a.ts',
+			'evals/c.mjs': 'src/a.ts',
+		}
+		manifest(scripts, '1.0.0')
+		write('src/a.ts', 'run()\n')
+		await compileScripts(dir, {}, echo)
+
+		expect(embeddedData(read('skills/a/evals/setup/s.mjs'))).not.toHaveProperty('version')
+		expect(embeddedData(read('skills/a/scripts/evals/b.mjs'))?.version).toBe('1.0.0')
+		expect(embeddedData(read('evals/c.mjs'))?.version).toBe('1.0.0')
+
+		manifest(scripts, '1.1.0')
+		const after = await compileScripts(dir, { dryRun: true }, echo)
+		expect(after.rows.map((row) => row.status)).toEqual(['unchanged', 'version', 'version'])
+	})
+
+	it('reports an eval script that still carries a version as stale, and rewrites it without', async () => {
+		manifest({ 'skills/a/evals/s.mjs': 'src/a.ts' })
+		write('src/a.ts', 'run()\n')
+		await compileScripts(dir, {}, echo)
+		write('skills/a/evals/s.mjs', read('skills/a/evals/s.mjs').replace('"entry"', '"version":"1.2.3","entry"'))
+
+		expect((await compileScripts(dir, { dryRun: true }, echo)).rows[0]?.status).toBe('stale')
+		await compileScripts(dir, {}, echo)
+		expect(embeddedData(read('skills/a/evals/s.mjs'))).not.toHaveProperty('version')
+	})
+
+	it('keeps the version in a forwarder under an evals folder, which its npx fallback runs', async () => {
+		manifest({ 'skills/a/evals/demo.mjs': { forward: 'demo' } })
+		write('.agents/universal-plugin.json', JSON.stringify({ packagePath: 'pkg' }))
+		write('pkg/package.json', JSON.stringify({ name: 'demo', bin: { demo: 'x' } }))
+		await compileScripts(dir, {}, echo)
+
+		expect(embeddedData(read('skills/a/evals/demo.mjs'))?.version).toBe('1.2.3')
+	})
+
 	it('passes each entry its own bundle options, and none to an entry that sets none', async () => {
 		manifest({
 			'a.mjs': { source: 'src/a.ts', alias: { x: 'y' }, keepNames: true },

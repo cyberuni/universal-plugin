@@ -254,6 +254,12 @@ Feature: plugin version — move the plugin's version, and keep every version-ca
     And the rest of the script, "npx my-cli@1.2.3" included, is unchanged
     And "universal-plugin plugin build --dry-run" reports the script "unchanged"
 
+  Scenario: a compiled script with no version key is not stamped or compared
+    Given "skills/a/evals/setup/s.mjs" is a compiled skill script whose header has no "version" key
+    When I run "universal-plugin plugin version 1.3.0 --root <root>"
+    Then the script is unchanged
+    And "universal-plugin publish check-version" does not report it
+
   Scenario: a pinned forwarder keeps its version
     Given "skills/a/scripts/other-cli.mjs" is a forwarder for another package embedding version "3.4.5" and forward "pinned"
     When I run "universal-plugin plugin version 1.3.0 --root <root>"

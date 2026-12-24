@@ -15,6 +15,7 @@ import {
 	compareScript,
 	composeScript,
 	type ForwardEntry,
+	isEvalFixture,
 	parseScriptEntries,
 	type ScriptBundleOptions,
 	type ScriptComparison,
@@ -51,7 +52,8 @@ export interface CompileResult {
  *
  *  The embedded version is the canonical `plugin.json`'s, the way vendor manifests take theirs: the
  *  build never decides a version, so `plugin version` stamps `plugin.json` and the next compile
- *  carries it (#179). */
+ *  carries it (#179). A compiled eval fixture embeds none (see `isEvalFixture`); a forwarder under
+ *  `evals/` keeps its version, which its `npx` fallback runs. */
 export async function compileScripts(
 	root: string,
 	opts: CompileOptions,
@@ -94,7 +96,7 @@ export async function compileScripts(
 			const data: ScriptData = {
 				package: packageName,
 				bin,
-				version: typeof manifest.version === 'string' ? manifest.version : null,
+				...(isEvalFixture(entry.output) ? {} : { version: pluginVersion }),
 				entry: entry.output,
 				commands,
 			}
