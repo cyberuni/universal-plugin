@@ -52,9 +52,17 @@ nobody can install. The skill lists such a dependency in the same PR, or stops a
 published first. A dependency that names another marketplace only needs that marketplace in the
 catalog's `allowCrossMarketplaceDependenciesOn`, which the skill offers to add with `universal-plugin marketplace set --allow-dependencies-on <marketplace>`.
 
+## Public marketplaces
+
+Anthropic, OpenAI, Cursor, the Cursor community directory, and Awesome Copilot each take plugins from
+outside authors. When the user names no marketplace, the skill offers the ones that match the
+plugin's harnesses and the user picks any, all, or none. For a form it prepares the answers and gives
+the link; the user submits it. The list, with each entry's source and date checked, is in
+`references/public-marketplaces.md`, and the current rules are still read before acting.
+
 ## Some marketplaces take no pull requests
 
-A curated directory, such as `anthropics/claude-plugins-official`, closes pull requests from
+A curated catalog closes pull requests from
 outsiders and takes new plugins through a form. When the user has only read access to the target,
 the skill reads its workflows and Contributing section live, and, if it is curated, drafts the entry
 in the catalog's own shape and hands over the submission link instead of opening a PR. It checks
@@ -71,6 +79,7 @@ pull request can do. They compose rather than overlap: a plugin can have both a 
 
 - [Spec](https://github.com/cyberuni/universal-plugin/blob/main/packages/universal-plugin/.agents/spec/spec.md)
 - `references/vendor-requirements.md` — required fields and hook casing rules per runtime
+- `references/public-marketplaces.md` — public marketplaces that take outside plugins
 - `references/entry-shapes.md` — the Claude Code and Cursor entry shapes, for an add
 - `references/npm-distribution.md` — confirming a plugin that ships in its own npm package
 - `references/dependencies.md` — sorting and resolving the plugin's dependencies

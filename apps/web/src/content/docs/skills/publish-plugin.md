@@ -14,13 +14,30 @@ Listing a plugin in a shared repository is not the only way to distribute it: a 
 its own catalog and let users add it directly as a marketplace. That is the [`marketplace`
 skill](../marketplace/); the two compose, and neither replaces the other.
 
+## Public marketplaces
+
+When you name no marketplace, the skill also offers the public ones that take outside plugins and
+match your plugin's harnesses. Pick any, all, or none.
+
+| Marketplace | Harness | How you get listed |
+|---|---|---|
+| [Anthropic's directory](https://claude.ai/directory/manage) | Claude Code, claude.ai, Cowork | Web portal |
+| [OpenAI's plugin directory](https://developers.openai.com/plugins/deploy/submission) | Codex, ChatGPT | Web portal, then review. No lifecycle hooks |
+| [Cursor Marketplace](https://cursor.com/marketplace/publish) | Cursor | Web form, then manual review. Open source only |
+| [Community directory for Cursor](https://github.com/cursor/community-plugins) | Cursor | Web form that takes a GitHub link |
+| [Awesome Copilot](https://github.com/github/awesome-copilot/blob/main/CONTRIBUTING.md#adding-external-plugins) | Copilot CLI | GitHub issue form, then review |
+
+These were checked on 2026-12-25, and the skill reads each one's current rules before it acts. For a
+form it checks the plugin, prepares every answer, and gives you the link; you submit it. A plugin with
+lifecycle hooks is told up front that OpenAI's directory will not take it. On a new version it says
+which of your listings need an update and how each takes it.
+
 ## The four steps
 
 1. **Locate** — work out which of the two repos in play (the plugin, and the marketplace) the
    current directory is, rather than assuming. With only read access to the marketplace, the skill
    also reads its workflows and Contributing section. A curated catalog that closes outside pull
-   requests (for example `anthropics/claude-plugins-official`) gets a drafted entry and the
-   submission link instead of a PR.
+   requests gets a drafted entry and the submission link instead of a PR.
 2. **Pre-flight** — validate the plugin's `plugin.json` carries the required metadata, that each
    targeted vendor manifest exists and passed `plugin build`, and that any shipped skills have valid
    frontmatter. It also resolves the release the version points at, a tag such as

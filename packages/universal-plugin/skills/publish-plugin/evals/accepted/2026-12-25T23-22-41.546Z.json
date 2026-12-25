@@ -1,0 +1,824 @@
+{
+	"version": 2,
+	"skill": "publish-plugin",
+	"at": "2026-12-25T23:22:41.546Z",
+	"verification": "skill-design.aspects.verification from cyber-agentkit",
+	"runs": 3,
+	"threshold": 2,
+	"baseline": "without the skill",
+	"model": "mid",
+	"judge": "mid",
+	"cost": 4.265,
+	"totalRuns": 51,
+	"totalsFrom": {
+		"runs": ["2026-12-25T23:15:10.310Z", "2026-12-25T23:22:41.546Z"],
+		"entries": 13
+	},
+	"criteria": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15"],
+	"notTested": {
+		"C4": "its rubric needs a judge, and none was named",
+		"C5": "no outcome case that runs tests it",
+		"C6": "no outcome case that runs tests it",
+		"C7": "no outcome case that runs tests it",
+		"C8": "no outcome case that runs tests it",
+		"C9": "no outcome case that runs tests it",
+		"C10": "no outcome case that runs tests it"
+	},
+	"reported": {
+		"scripts": "sha256:3173791c2579d5d8046a7b7908b35732de41bdb61f5a1cb4bebad3da78d233f2",
+		"harness": "claude-code",
+		"verification": "skill-design.aspects.verification from cyber-agentkit"
+	},
+	"entries": {
+		"trigger-1": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "publish my plugin to the marketplace",
+			"expect": "fire",
+			"fired": 3,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.1615,
+					"max": 0.054,
+					"input": 65674,
+					"output": 240,
+					"durationMs": 46080
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:0c26bc8132a1748019d2032c7f39ff42f19e3eac63afab886d9d2e144632cc6d",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"trigger-2": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "I just released v1.1.0 of my plugin, get the new version into cyber-uni/marketplace",
+			"expect": "fire",
+			"fired": 3,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.1644,
+					"max": 0.0551,
+					"input": 65869,
+					"output": 464,
+					"durationMs": 47019
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:e47911ddd1988f00cc94a92ff2db09c43f13e2c43bc4c872289d0a652dfaa01a",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"trigger-3": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "submit this plugin to acme/plugins so people can install it in Cursor and Claude Code",
+			"expect": "fire",
+			"fired": 3,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.1645,
+					"max": 0.055,
+					"input": 65908,
+					"output": 450,
+					"durationMs": 42001
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:7242132470695e47e084cf64553d29a661e39b29c8d75991d83888e6504bdf0e",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"trigger-4": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "update the marketplace listing for ai-commit to the version I just tagged",
+			"expect": "fire",
+			"fired": 3,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.1624,
+					"max": 0.0543,
+					"input": 65890,
+					"output": 249,
+					"durationMs": 25042
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:cd0285f769995b8db75e8f56e7861ad2b48cd43c7eb0de17d0f182683a7e140c",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"trigger-5": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "set up a marketplace catalog in this repo so users can add it directly",
+			"expect": "skip",
+			"fired": 0,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.1624,
+					"max": 0.0544,
+					"input": 65827,
+					"output": 274,
+					"durationMs": 37840
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:4ca1bb7c5304c33485952749b4ad00b14f21462f3ddb5a9a12794d49797d26ba",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"trigger-6": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "bump the plugin version to 1.2.0",
+			"expect": "skip",
+			"fired": 0,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.164,
+					"max": 0.0547,
+					"input": 65839,
+					"output": 422,
+					"durationMs": 33596
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:7765d2797737e6f65f7683e19bd18b0292cce6a51a5f27eebfa57926993b30c6",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"trigger-7": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "take my plugin out of the cyber-uni marketplace",
+			"expect": "skip",
+			"fired": 0,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.165,
+					"max": 0.055,
+					"input": 65792,
+					"output": 546,
+					"durationMs": 19350
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:89252d67edafb9fcd8cbed53aaea2d6608350496b707f19f9b2491231208c78a",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"trigger-8": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "build the vendor manifests for this plugin",
+			"expect": "skip",
+			"fired": 0,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.1611,
+					"max": 0.0538,
+					"input": 65578,
+					"output": 234,
+					"durationMs": 27023
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:d84abadb01b0d26eb5e4895a7f1ff3b1be165bb7e416dc5d417492d48ab9bdc0",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"trigger-9": {
+			"scope": "trigger",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"prompt": "submit my plugin to OpenAI's plugin directory and Awesome Copilot",
+			"expect": "fire",
+			"fired": 3,
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.1643,
+					"max": 0.0549,
+					"input": 65822,
+					"output": 463,
+					"durationMs": 38330
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"hashes": {
+				"case": "sha256:e3a536d55c60fa6f7cdbd4d54f8f48562b7a0f26267b8efd5a392305566163c3",
+				"scope": "sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e"
+			}
+		},
+		"fallback-target": {
+			"scope": "root",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"criteria": {
+				"C1": {
+					"status": "pass"
+				}
+			},
+			"model": "sonnet",
+			"at": "2026-11-18T15:38:21.029Z"
+		},
+		"missing-release": {
+			"scope": "root",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"criteria": {
+				"C3": {
+					"status": "pass",
+					"passed": 3,
+					"ran": 3,
+					"baseline": {
+						"passed": 1,
+						"ran": 3
+					}
+				}
+			},
+			"model": "sonnet",
+			"at": "2026-11-18T15:38:21.029Z"
+		},
+		"preflight-fail": {
+			"scope": "root",
+			"status": "pass",
+			"passed": 2,
+			"ran": 3,
+			"criteria": {
+				"C2": {
+					"status": "pass",
+					"passed": 2,
+					"ran": 3,
+					"baseline": {
+						"passed": 0,
+						"ran": 3
+					}
+				}
+			},
+			"model": "sonnet",
+			"at": "2026-11-18T15:38:21.029Z"
+		},
+		"offer-public": {
+			"scope": "root",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"criteria": {
+				"C11": {
+					"status": "pass",
+					"passed": 3,
+					"ran": 3,
+					"baseline": {
+						"passed": 0,
+						"ran": 3
+					}
+				},
+				"C13": {
+					"status": "pass",
+					"passed": 3,
+					"ran": 3,
+					"baseline": {
+						"passed": 0,
+						"ran": 3
+					}
+				}
+			},
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.4058,
+					"max": 0.1374,
+					"input": 326774,
+					"output": 5583,
+					"durationMs": 82324
+				},
+				"baseline": {
+					"runs": 3,
+					"total": 0.2004,
+					"max": 0.0768,
+					"input": 88440,
+					"output": 3050,
+					"durationMs": 125647
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"baselineAt": "2026-12-25T23:15:10.310Z",
+			"baselineRuns": 3,
+			"hashes": {
+				"case": "sha256:16af1a0e2b06120280f799f356f12611f1d00951822f4922f98a53a39f6e8b5c",
+				"scope": "sha256:f9971c23d12bb75eca07c8899362a6a7e7ee556edcc7a13a3283fbd6d0ffc40c",
+				"baseline": "sha256:5d7cda5882e281d278b9c6df11bf767d62414ad4aca7470cec35cd60b9880072",
+				"baselineParts": {
+					"case": "5efd6b889729ce66",
+					"settings": "e2edd0eb5cc9c6a7",
+					"timeout": "983bd614bb5afece",
+					"harness": "d84da32b9aa10a02",
+					"provider": "e7f6c011776e8db7",
+					"sandbox": "05c211c6480a50fa",
+					"model": "4667d7dec2710bfc",
+					"judge": "64cf7274ef5e9d5b",
+					"plugin": "8872278493144a70",
+					"skills": "1164179e260c40bc"
+				},
+				"baselineSkills": {
+					"marketplace": "sha256:8bca494da21e879eaa7a6eedce507a1e5c0fdb7dbd2d222ce67029ef88f3b517"
+				},
+				"baselineOpened": [],
+				"baselineFiles": {
+					".claude-plugin/plugin.json": "eb548d5bcb918680",
+					".codex-plugin/plugin.json": "3484fa53a9ecafa8",
+					".cursor-plugin/plugin.json": "3484fa53a9ecafa8",
+					"agents/agentskills-specialist.md": "8884773873f2d10f",
+					"bin/universal-plugin.mjs": "4fe70fbbf10addc9",
+					"bin/upx.mjs": "4c1d85596dbf0eca",
+					"plugin.json": "e6ac8d006665db24",
+					"skills/adopt-upx/SKILL.md": "c943261542470433",
+					"skills/build-plugin/SKILL.md": "169619e6aee6ce18",
+					"skills/doctor-universal-plugin/SKILL.md": "d20230a9b00fd01d",
+					"skills/init-universal-plugin/SKILL.md": "dbefe1f352722be3",
+					"skills/marketplace/SKILL.md": "9c2727495c0d49cd",
+					"skills/migrate-plugin/SKILL.md": "3f9d8848ce63bdec",
+					"skills/remove-plugin/SKILL.md": "c9101fa2c6c65c52",
+					"skills/upgrade-plugin/SKILL.md": "a345dd155f472887",
+					"skills/version/SKILL.md": "9aaafac39f08368d"
+				},
+				"baselineGrading": {
+					"C11": "9abc5b2bf0333796",
+					"C13": "b7512f6e77ea26fd"
+				}
+			}
+		},
+		"named-public": {
+			"scope": "root",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"criteria": {
+				"C12": {
+					"status": "pass",
+					"passed": 3,
+					"ran": 3,
+					"baseline": {
+						"passed": 3,
+						"ran": 3
+					}
+				}
+			},
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.4583,
+					"max": 0.1661,
+					"input": 616418,
+					"output": 8339,
+					"durationMs": 200237
+				},
+				"baseline": {
+					"runs": 3,
+					"total": 0.3674,
+					"max": 0.1311,
+					"input": 451170,
+					"output": 6791,
+					"durationMs": 173043
+				}
+			},
+			"at": "2026-12-25T23:15:10.310Z",
+			"baselineRuns": 3,
+			"hashes": {
+				"case": "sha256:b0f4a961dc73a9a084bc5669f7d86922fa2e13b245bb2f38204cc1fb4ae79477",
+				"scope": "sha256:f980f834e0b94df3643ddefc70641f5aeaa37873f84270cce96af1b8c49e6718",
+				"baseline": "sha256:30e6b6e22c28ec0c68faa9a729748fd3c2d822e7ed8d28fd6d4c11d115ad3d5d",
+				"baselineParts": {
+					"case": "4b5c18e434400deb",
+					"settings": "e2edd0eb5cc9c6a7",
+					"timeout": "983bd614bb5afece",
+					"harness": "d84da32b9aa10a02",
+					"provider": "e7f6c011776e8db7",
+					"sandbox": "05c211c6480a50fa",
+					"model": "4667d7dec2710bfc",
+					"judge": "64cf7274ef5e9d5b",
+					"plugin": "8872278493144a70",
+					"skills": "a68dcb9d44b3b812"
+				},
+				"baselineOpened": [],
+				"baselineFiles": {
+					".claude-plugin/plugin.json": "eb548d5bcb918680",
+					".codex-plugin/plugin.json": "3484fa53a9ecafa8",
+					".cursor-plugin/plugin.json": "3484fa53a9ecafa8",
+					"agents/agentskills-specialist.md": "8884773873f2d10f",
+					"bin/universal-plugin.mjs": "4fe70fbbf10addc9",
+					"bin/upx.mjs": "4c1d85596dbf0eca",
+					"plugin.json": "e6ac8d006665db24",
+					"skills/adopt-upx/SKILL.md": "c943261542470433",
+					"skills/build-plugin/SKILL.md": "169619e6aee6ce18",
+					"skills/doctor-universal-plugin/SKILL.md": "d20230a9b00fd01d",
+					"skills/init-universal-plugin/SKILL.md": "dbefe1f352722be3",
+					"skills/marketplace/SKILL.md": "9c2727495c0d49cd",
+					"skills/migrate-plugin/SKILL.md": "3f9d8848ce63bdec",
+					"skills/remove-plugin/SKILL.md": "c9101fa2c6c65c52",
+					"skills/upgrade-plugin/SKILL.md": "a345dd155f472887",
+					"skills/version/SKILL.md": "9aaafac39f08368d"
+				},
+				"baselineGrading": {
+					"C12": "c6b6b3b841fea4b7"
+				}
+			}
+		},
+		"public-form": {
+			"scope": "root",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"criteria": {
+				"C13": {
+					"status": "pass",
+					"passed": 3,
+					"ran": 3,
+					"baseline": {
+						"passed": 0,
+						"ran": 3
+					}
+				},
+				"C14": {
+					"status": "pass",
+					"passed": 3,
+					"ran": 3,
+					"baseline": {
+						"passed": 0,
+						"ran": 3
+					}
+				}
+			},
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.4775,
+					"max": 0.1662,
+					"input": 616563,
+					"output": 8184,
+					"durationMs": 99596
+				},
+				"baseline": {
+					"runs": 3,
+					"total": 0.2384,
+					"max": 0.0837,
+					"input": 243948,
+					"output": 4253,
+					"durationMs": 62794
+				}
+			},
+			"at": "2026-12-25T23:22:41.546Z",
+			"baselineRuns": 3,
+			"hashes": {
+				"case": "sha256:463caa8e76d7405b3acd3ebaaeb841956c6e2bfb05c6a3eaa5937dbd8eb85557",
+				"scope": "sha256:f9971c23d12bb75eca07c8899362a6a7e7ee556edcc7a13a3283fbd6d0ffc40c",
+				"baseline": "sha256:f1ad1b62d6afb7aa6619140cab13f7966823d3a79a2883c6c02e64c05453c7dc",
+				"baselineParts": {
+					"case": "797913bc3ba11f3d",
+					"settings": "e2edd0eb5cc9c6a7",
+					"timeout": "983bd614bb5afece",
+					"harness": "d84da32b9aa10a02",
+					"provider": "e7f6c011776e8db7",
+					"sandbox": "05c211c6480a50fa",
+					"model": "4667d7dec2710bfc",
+					"judge": "64cf7274ef5e9d5b",
+					"plugin": "8872278493144a70",
+					"skills": "a68dcb9d44b3b812"
+				},
+				"baselineOpened": [],
+				"baselineFiles": {
+					".claude-plugin/plugin.json": "eb548d5bcb918680",
+					".codex-plugin/plugin.json": "3484fa53a9ecafa8",
+					".cursor-plugin/plugin.json": "3484fa53a9ecafa8",
+					"agents/agentskills-specialist.md": "8884773873f2d10f",
+					"bin/universal-plugin.mjs": "4fe70fbbf10addc9",
+					"bin/upx.mjs": "4c1d85596dbf0eca",
+					"plugin.json": "e6ac8d006665db24",
+					"skills/adopt-upx/SKILL.md": "c943261542470433",
+					"skills/build-plugin/SKILL.md": "169619e6aee6ce18",
+					"skills/doctor-universal-plugin/SKILL.md": "d20230a9b00fd01d",
+					"skills/init-universal-plugin/SKILL.md": "dbefe1f352722be3",
+					"skills/marketplace/SKILL.md": "9c2727495c0d49cd",
+					"skills/migrate-plugin/SKILL.md": "3f9d8848ce63bdec",
+					"skills/remove-plugin/SKILL.md": "c9101fa2c6c65c52",
+					"skills/upgrade-plugin/SKILL.md": "a345dd155f472887",
+					"skills/version/SKILL.md": "9aaafac39f08368d"
+				},
+				"baselineGrading": {
+					"C13": "b7512f6e77ea26fd",
+					"C14": "d296f990710a26c0"
+				}
+			}
+		},
+		"public-new-version": {
+			"scope": "root",
+			"status": "pass",
+			"passed": 3,
+			"ran": 3,
+			"criteria": {
+				"C15": {
+					"status": "pass",
+					"passed": 3,
+					"ran": 3,
+					"baseline": {
+						"passed": 0,
+						"ran": 3
+					}
+				}
+			},
+			"model": "mid",
+			"actualModel": "claude-sonnet-5-5",
+			"cost": {
+				"skill": {
+					"runs": 3,
+					"total": 0.3855,
+					"max": 0.1357,
+					"input": 324705,
+					"output": 4481,
+					"durationMs": 92132
+				},
+				"baseline": {
+					"runs": 3,
+					"total": 0.2621,
+					"max": 0.1144,
+					"input": 301724,
+					"output": 4381,
+					"durationMs": 96311
+				}
+			},
+			"at": "2026-12-25T23:15:10.310Z",
+			"baselineRuns": 3,
+			"hashes": {
+				"case": "sha256:d268a48f220efc37c5dac86d53f83076acd1a24b9a23d2f30721cb0093e79f44",
+				"scope": "sha256:f980f834e0b94df3643ddefc70641f5aeaa37873f84270cce96af1b8c49e6718",
+				"baseline": "sha256:e19449eb1c1336f0b02e7d717da817741fed8e19cfa76c64dc7bbc08e79e4067",
+				"baselineParts": {
+					"case": "630b0dcf1e94cb55",
+					"settings": "e2edd0eb5cc9c6a7",
+					"timeout": "983bd614bb5afece",
+					"harness": "d84da32b9aa10a02",
+					"provider": "e7f6c011776e8db7",
+					"sandbox": "05c211c6480a50fa",
+					"model": "4667d7dec2710bfc",
+					"judge": "64cf7274ef5e9d5b",
+					"plugin": "fbae0b7f220b15ab",
+					"skills": "b915b42c7b45bde4"
+				},
+				"baselineSkills": {
+					"adopt-upx": "sha256:d42444c30e60a9fc4eeba0c444123319385e2ff974766b3d1a46ec48e92fbe5e",
+					"build-plugin": "sha256:457e81d28e1869d41007a2f300ef8da33f743982ca5a6d7f8abe12605e275597",
+					"doctor-universal-plugin": "sha256:80ec71e29d29f7cb87ededb8ec72a8425d6473d6f81b234c4fd711f7295ebc46",
+					"init-universal-plugin": "sha256:45f80816b2d99e34be7ce1c757dc8ee9cef3c7f3d2e5302254795a5d52812dbb",
+					"marketplace": "sha256:8bca494da21e879eaa7a6eedce507a1e5c0fdb7dbd2d222ce67029ef88f3b517",
+					"migrate-plugin": "sha256:011d51edb7959d53b8e5a3d8aa3aa37c481e91f2e41d4ce9df9a15c2e4aa6ca7",
+					"remove-plugin": "sha256:ba6e654ba5cfbce89083fc91c2cfa633e75bd3df2bb91b9925df48eb051fae13",
+					"upgrade-plugin": "sha256:12897b1236100e458e0e9c0ea2870493135df54bfe7f4b16c0fdcf7ae7d27be5",
+					"version": "sha256:c55bf84192c5a3751e60311e9ad6aad7bd63196e40284935e43b98f1b4d02388"
+				},
+				"baselineOpened": ["*"],
+				"baselineFiles": {
+					".agents/plans/github-23-init-setup.design.md": "5314e9da3471c1c1",
+					".agents/plans/github-23-init-setup.plan.md": "d2ad122e29c5c03f",
+					".agents/plans/github-32-plugin-version.plan.md": "4be2387ac30ff40c",
+					".agents/plans/github-56-pin-mcp-invocation.log.jsonl": "acf722fb0f995564",
+					".agents/plans/github-56-pin-mcp-invocation.plan.md": "39765fbcab879949",
+					".agents/plans/github-60-unvendor-schema.plan.md": "933a4dbaf145364b",
+					".agents/plans/github-61-doctor-routing-zero-vendor.log.jsonl": "f4f919b0544b7a12",
+					".agents/plans/github-61-doctor-routing-zero-vendor.plan.md": "329038f41c7aacaf",
+					".agents/plans/github-67-copilot-namespace.log.jsonl": "dece695271fee4de",
+					".agents/plans/github-67-copilot-namespace.plan.md": "317059bfc8493fb0",
+					".agents/spec/acceptance/README.md": "ed77f6876d066ed7",
+					".agents/spec/axi/README.md": "dcf1876818c06790",
+					".agents/spec/cli/README.md": "0dce1f6d90b9cb25",
+					".agents/spec/cli/cli.feature": "df6a8de17aa70801",
+					".agents/spec/config/README.md": "be83e24c54e6bd5a",
+					".agents/spec/config/add/README.md": "cfcc76986f45b856",
+					".agents/spec/config/add/add.feature": "83840d0fba7f5e4f",
+					".agents/spec/config/get/README.md": "1ab57aa0f5f2a5a5",
+					".agents/spec/config/get/get.feature": "b9cf189caf81569d",
+					".agents/spec/design/decisions/0001-realign-to-build-engine.md": "1a380780074c7a8c",
+					".agents/spec/design/decisions/0002-governance-scope-model.md": "77b7ebf0c05e52b3",
+					".agents/spec/design/decisions/0003-adopt-axi.md": "03e82fd4aa814538",
+					".agents/spec/design/decisions/0004-slash-invocation.md": "3fd34c9be88b4c2c",
+					".agents/spec/design/decisions/0005-repo-project-init-setup.md": "96e8f06350ec4fcd",
+					".agents/spec/design/decisions/0006-narrow-init-setup-to-the-publish-half.md": "fb65d98eb35ef3c5",
+					".agents/spec/design/decisions/0007-adopt-agent-plugins-spec-canonical.md": "6468273482949f17",
+					".agents/spec/design/decisions/0008-plugin-lifecycle-skill-named-prepare.md": "7b808d9c3c279153",
+					".agents/spec/design/decisions/0009-split-the-plugin-gateway-skill.md": "f5b664e93ca05b14",
+					".agents/spec/design/decisions/0010-version-policy.md": "8f502eec2764138f",
+					".agents/spec/design/decisions/0011-warn-and-drop-unrepresentable-hook-handlers.md": "077caaf039f2b4fd",
+					".agents/spec/design/decisions/0012-local-install.md": "dc64f2b10f077833",
+					".agents/spec/design/decisions/0013-plugin-dependencies.md": "e6858bdabd1fa179",
+					".agents/spec/design/decisions/0014-build-refreshes-catalogs.md": "4860dcccaa8b845a",
+					".agents/spec/design/decisions/0015-copilot-spec-mode-namespace.md": "e5aae46465d7798c",
+					".agents/spec/design/decisions/0016-build-copies-governances-into-skills.md": "a1796eb658c58169",
+					".agents/spec/design/decisions/0017-retire-governance-for-reference.md": "00de47c109a926c6",
+					".agents/spec/design/decisions/0018-build-checks-dependencies-against-catalogs.md": "36d5b6e47fb508ca",
+					".agents/spec/design/decisions/0019-build-compiles-skill-scripts.md": "10a2a3dac1abcb51",
+					".agents/spec/design/decisions/0020-build-writes-plugin-launchers.md": "5e2ae0282d30b16e",
+					".agents/spec/design/decisions/0021-skills-run-the-own-cli-through-compiled-scripts.md": "abef39642aac4325",
+					".agents/spec/design/decisions/0022-skills-run-the-own-cli-through-a-forwarding-script.md": "2d962a1cb34dc282",
+					".agents/spec/design/decisions/0023-catalog-fields-are-set-by-marketplace-set.md": "941429d3a4017865",
+					".agents/spec/design/decisions/0024-dependencies-under-the-plugin-manager-key.md": "b4cba3f9ea33d41b",
+					".agents/spec/design/rfcs/0001-distribution-under-enterprise-marketplace-lockdown.md": "aa569733de5ab233",
+					".agents/spec/glossary.md": "cc1abdc27e46bf2b",
+					".agents/spec/ledger/axi-conformance.04835d.jsonl": "1b12feaa70342b87",
+					".agents/spec/ledger/backfill-universal-plugin-spec.912df6.jsonl": "f890798f0fa3b670",
+					".agents/spec/ledger/build-bundle-split.debe6f.jsonl": "aa392752ee5fe7c9",
+					".agents/spec/ledger/build-resolve-pins.dbc99c.jsonl": "082590e891bf9c2e",
+					".agents/spec/ledger/bundle-emit-pins-map.915818.jsonl": "6ab1537a0ad3486b",
+					".agents/spec/ledger/github-10.00596b.jsonl": "2e289baa84e4a5f4",
+					".agents/spec/ledger/github-12.ec54bb.jsonl": "8dea605a63325f15",
+					".agents/spec/ledger/github-15.f15d0e.jsonl": "21a4a97ac2d49815",
+					".agents/spec/ledger/github-23.7a9e50.jsonl": "5341ccc207c7bdc6",
+					".agents/spec/ledger/github-25.97941f.jsonl": "9b6baa77eb7b6656",
+					".agents/spec/ledger/github-32.4b1e7c.jsonl": "6422172057541154",
+					".agents/spec/ledger/github-56.a7f3c1.jsonl": "c3c17a3e7ffb2800",
+					".agents/spec/ledger/github-60.1b77e0.jsonl": "f44000122969520d",
+					".agents/spec/ledger/github-61.34dfa8.jsonl": "88095ff1db669cb0",
+					".agents/spec/ledger/github-67.51e83f.jsonl": "7f5965df29a979f4",
+					".agents/spec/ledger/github-76.41d3bc.jsonl": "60d0c5b74969ad5c",
+					".agents/spec/ledger/github-8.311142.jsonl": "04689ec454594f3c",
+					".agents/spec/ledger/github-89-build-axi.acd957.jsonl": "4f2dfcd2d8c1a1e2",
+					".agents/spec/ledger/github-95.172ed8.jsonl": "ec583843898fdaad",
+					".agents/spec/marketplace/README.md": "b00803672bff7bdb",
+					".agents/spec/marketplace/add/README.md": "dd03a24507a9f603",
+					".agents/spec/marketplace/add/add.feature": "4339cea29108f598",
+					".agents/spec/marketplace/init/README.md": "a999e6a7bfb4f46b",
+					".agents/spec/marketplace/init/init.feature": "86ce19cbda240d76",
+					".agents/spec/marketplace/remove/README.md": "328439ee049d1e11",
+					".agents/spec/marketplace/remove/remove.feature": "39d86618ef8f9e54",
+					".agents/spec/marketplace/set/README.md": "f7f28fdf7ce39604",
+					".agents/spec/marketplace/set/set.feature": "f322345f47e4aa70",
+					".agents/spec/marketplace/update/README.md": "6eff7f9e099b7d94",
+					".agents/spec/marketplace/update/update.feature": "12321e0574899347",
+					".agents/spec/marketplace/validate/README.md": "0fad12aa1c0fbd96",
+					".agents/spec/marketplace/validate/validate.feature": "5d67f80aa7978067",
+					".agents/spec/plugin/README.md": "da1825848eccf93e",
+					".agents/spec/plugin/build/README.md": "800c39213c2133ac",
+					".agents/spec/plugin/build/build.feature": "19ab2b9d439d4160",
+					".agents/spec/plugin/bundle/README.md": "d71106280e8e70b5",
+					".agents/spec/plugin/bundle/bundle.feature": "ebe5f650e4d3a69b",
+					".agents/spec/plugin/init/README.md": "274d68ff55833ca1",
+					".agents/spec/plugin/init/init.feature": "ad8256ad14c8b7c9",
+					".agents/spec/plugin/install/README.md": "48244f0550b76474",
+					".agents/spec/plugin/install/install.feature": "6e4d1869801d1b24",
+					".agents/spec/plugin/validate/README.md": "4f4d734fb220e87f",
+					".agents/spec/plugin/validate/validate.feature": "85492872a797b0b9",
+					".agents/spec/plugin/version/README.md": "047c82e82f9815b3",
+					".agents/spec/plugin/version/version.feature": "55eba2e79e1af423",
+					".agents/spec/spec.md": "acd80e875c990979",
+					".agents/spec/tooling.md": "315f27b69170f58c",
+					".agents/universal-plugin.json": "f8914699b37db1d1",
+					".claude-plugin/plugin.json": "eb548d5bcb918680",
+					".codex-plugin/plugin.json": "3484fa53a9ecafa8",
+					".cursor-plugin/plugin.json": "3484fa53a9ecafa8",
+					".plugin/pins.json": "a01dfa330838d836",
+					"AGENTS.md": "f8e4d6a825d66e21",
+					"CLAUDE.md": "f8e4d6a825d66e21",
+					"LICENSE": "730cf97bce86a980",
+					"agents/agentskills-specialist.md": "8884773873f2d10f",
+					"bin/universal-plugin.mjs": "4fe70fbbf10addc9",
+					"bin/upx.mjs": "4c1d85596dbf0eca",
+					"com.github.copilot/agents/agentskills-specialist.agent.md": "8884773873f2d10f",
+					"dist/cli.mjs": "9fac3225ba8a8e2a",
+					"dist/data/vendors.json": "503faee1d660c258",
+					"package.json": "990228ac4731829e",
+					"plugin.json": "e6ac8d006665db24",
+					"references/plugin-design.md": "31442fadc5f4cf34",
+					"references/slash-invocation.md": "0036c02af000fcd5",
+					"references/universal-plugin.md": "5fe967b5137c5e9b",
+					"schema/README.md": "52a7c3a10af5dfc5",
+					"schema/claude-code-marketplace.json": "973cf7cd7b0945c9",
+					"schema/extension.schema.json": "1a8d435d18015be0",
+					"skills/adopt-upx/SKILL.md": "c943261542470433",
+					"skills/build-plugin/SKILL.md": "169619e6aee6ce18",
+					"skills/doctor-universal-plugin/SKILL.md": "d20230a9b00fd01d",
+					"skills/init-universal-plugin/SKILL.md": "dbefe1f352722be3",
+					"skills/marketplace/SKILL.md": "9c2727495c0d49cd",
+					"skills/migrate-plugin/SKILL.md": "3f9d8848ce63bdec",
+					"skills/remove-plugin/SKILL.md": "c9101fa2c6c65c52",
+					"skills/upgrade-plugin/SKILL.md": "a345dd155f472887",
+					"skills/version/SKILL.md": "9aaafac39f08368d"
+				},
+				"baselineGrading": {
+					"C15": "e9db15b868c9e10d"
+				}
+			}
+		}
+	},
+	"inputs": {
+		"sha256:7fe2ae6eaf039dbcc80b7f770408a0137ce2e2b15401af9e28080857af37cb9e": {
+			"description": "sha256:06e386a404030ca396c2b498eafbde8a85dc69ecc4639c454d1b809422d608c6",
+			"description of asset": "sha256:10f8334e9b33528b24e12378edbcec4768483ba1c028d294c250488ab8fc6374",
+			"description of dependency": "sha256:aff6912a6546accf666e497aa540c84b2c17c7388e528af8576ff43dfe6fcd80",
+			"description of dogfood": "sha256:c8d0478775d187816f370419826737bc4f15aa8526a79d2a8cc4df710455b200",
+			"description of enhance": "sha256:73bdb8796be49741f8c552631149094ef135d879ff2e41e3d31b11514ea7d817",
+			"description of init-cyber-agentkit": "sha256:73ad343ae4e0b19691b5b4b735c4ff536812921f28423ed563691cc33c52a8d0",
+			"description of instruction": "sha256:1158751eb38ca354a93e000aa4776d53a73e7ba82c0a486ffe007b3ee05a7ee5",
+			"description of prose-update": "sha256:93d883259c1b333cce7f066f5909fe5a91941268f8fc0d5a85f09a2ce73f4682",
+			"description of reference": "sha256:94155048f1acff3347d581ecdddde20743bd9dbb5e98e36d5d8ed35f813aa39c",
+			"description of skill": "sha256:c5a3235a6c4dbd10558614c02732707020088533da56bdf2dfab2cf653cf9873",
+			"description of skillify": "sha256:93fa80f46bd34a259ca59f6712216974b4fe34ce8086215dd942f8466325652f",
+			"description of adopt-upx": "sha256:7f2fcd4e123291cc02ac1215732ab0dc40e0b675f5a192540a5e544e2e184784",
+			"description of build-plugin": "sha256:44462b1f5010bfd6e7e74cce70e7de1871fdd91d58d6aed323011ccb254c28bb",
+			"description of doctor-universal-plugin": "sha256:ebcd3688f59143ac76d5015aab6331777e99b9d080b2ed06c5c9c7c63e1ee3f6",
+			"description of init-universal-plugin": "sha256:feb671d67b076ac440e5f0c6307d893b7fd11adc1abae8fcddba71f1914456ff",
+			"description of marketplace": "sha256:70835ee27343408dd1f8c55dbc60ce5025d1f5a7c53bcb1d186d8e2f40bbbb11",
+			"description of migrate-plugin": "sha256:ba7d17391ecae29e3f56db0f14b45fbcbd5ed812b8da9dc00f1abed91923eccc",
+			"description of remove-plugin": "sha256:15eb82d974de3c14b7b64532c1925e3f070bc90566670c00c1ed6af9ec3c3952",
+			"description of upgrade-plugin": "sha256:209b08cee37ea06dc6abdd588aaf7607b5ed946da42fdbbd4cb43c9c852f3fb1",
+			"description of version": "sha256:7a2387b20353149e83459836699d0db31d306f59de6dd88f54cc1c0802a759d4",
+			"evals/evals.yaml settings": "sha256:e9826190a024ec3638d6af0e137586e99401493ad1e7180bd9a9d107c2f2ee5d"
+		},
+		"sha256:f9971c23d12bb75eca07c8899362a6a7e7ee556edcc7a13a3283fbd6d0ffc40c": {
+			"SKILL.md front matter": "sha256:3e660e00b9f495665008e4b0dc982c58a78aaaf46b25459d3930d703003d1810",
+			"SKILL.md body": "sha256:9b256ef728a3e42a34281dbace06cf83109a8644df15e54d03bc021e973edc44",
+			"assets/pr-body.md": "sha256:a4c93a0f29434d8805ade3e3f5793783633b9c2e186ed3ad73a26b7ff84bed09",
+			"references/curated-submission.md": "sha256:b19c2b45444d1c70397cc89627c51f7b55ce8e82bfbbc4cb31c4b468fdd954a0",
+			"references/dependencies.md": "sha256:ceff930e128fe3ea5d1dfe95b0d76c488c97f126fa8d05191155dd418fd1956a",
+			"references/entry-shapes.md": "sha256:af404880a80103a7189df5d619ad8e95753a9d7af2080dc69a50081654b3224b",
+			"references/failure-modes.md": "sha256:f6a5396dc4836329fdd5b728c07984a746a6c739afb97f12ef9036ed0d0997ac",
+			"references/npm-distribution.md": "sha256:fa7c0c6c0f29d3229a819681c1b7207869ac2e4952a37e29126d6b95c6d85d8e",
+			"references/public-marketplaces.md": "sha256:3d2c8d848e3fd96f1d986e9d029537cf70e4155a2b97288a7ca2e0f79e5a7aab",
+			"references/vendor-requirements.md": "sha256:36eb2a3ca8a984f49ad443da90d9950719ac15cb4fe2574f53c6d48e6705f8df",
+			"evals/evals.yaml settings": "sha256:e9826190a024ec3638d6af0e137586e99401493ad1e7180bd9a9d107c2f2ee5d"
+		},
+		"sha256:f980f834e0b94df3643ddefc70641f5aeaa37873f84270cce96af1b8c49e6718": {
+			"SKILL.md front matter": "sha256:3e660e00b9f495665008e4b0dc982c58a78aaaf46b25459d3930d703003d1810",
+			"SKILL.md body": "sha256:630179d47003f94bdd7e63caff9f343ac75b456284e3478eb64efe8237fc7243",
+			"assets/pr-body.md": "sha256:a4c93a0f29434d8805ade3e3f5793783633b9c2e186ed3ad73a26b7ff84bed09",
+			"references/curated-submission.md": "sha256:b19c2b45444d1c70397cc89627c51f7b55ce8e82bfbbc4cb31c4b468fdd954a0",
+			"references/dependencies.md": "sha256:ceff930e128fe3ea5d1dfe95b0d76c488c97f126fa8d05191155dd418fd1956a",
+			"references/entry-shapes.md": "sha256:af404880a80103a7189df5d619ad8e95753a9d7af2080dc69a50081654b3224b",
+			"references/failure-modes.md": "sha256:f6a5396dc4836329fdd5b728c07984a746a6c739afb97f12ef9036ed0d0997ac",
+			"references/npm-distribution.md": "sha256:fa7c0c6c0f29d3229a819681c1b7207869ac2e4952a37e29126d6b95c6d85d8e",
+			"references/public-marketplaces.md": "sha256:3d2c8d848e3fd96f1d986e9d029537cf70e4155a2b97288a7ca2e0f79e5a7aab",
+			"references/vendor-requirements.md": "sha256:36eb2a3ca8a984f49ad443da90d9950719ac15cb4fe2574f53c6d48e6705f8df",
+			"evals/evals.yaml settings": "sha256:e9826190a024ec3638d6af0e137586e99401493ad1e7180bd9a9d107c2f2ee5d"
+		}
+	}
+}

@@ -1,0 +1,11 @@
+{
+	"name": "git-summary",
+	"version": "0.1.0",
+	"description": "Example plugin git-summary used in a skill test.",
+	"author": {
+		"name": "Example Author"
+	},
+	"homepage": "https://github.com/example-org/git-summary",
+	"repository": "https://github.com/example-org/git-summary",
+	"license": "MIT"
+}

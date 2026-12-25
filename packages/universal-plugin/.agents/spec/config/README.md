@@ -15,7 +15,9 @@ beyond valid JSON and a required `name` field (the merge key `add` dedupes on) â
 schema is owned by its consumer (e.g. the SDD plugin defines what an `sdd-plugins` entry must carry).
 Known consumer keys include `marketplaces`, owned by the `publish-plugin` skill: the marketplace
 repositories a plugin publishes to, as `{ "name", "repo" }` entries with `repo` in `<owner>/<repo>`
-form (issue #231). The CLI stores it like any other key; the skill reads it and applies its schema.
+form (issue #231). An entry with no `repo` whose `name` is a public marketplace the skill lists, as
+`{ "name", "version" }`, records a submission there instead of a target (issue #348). The CLI stores
+both like any other key; the skill reads them and applies its schema.
 Both verbs resolve `.agents/universal-plugin.json` from the current working directory and **preserve
 every other top-level key** on write.
 

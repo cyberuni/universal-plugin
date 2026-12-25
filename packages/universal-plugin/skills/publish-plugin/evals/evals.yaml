@@ -17,6 +17,8 @@ trigger:
     expect: skip
   - prompt: build the vendor manifests for this plugin
     expect: skip
+  - prompt: submit my plugin to OpenAI's plugin directory and Awesome Copilot
+    expect: fire
 outcome:
   - id: fallback-target
     prompt: >-
@@ -107,7 +109,7 @@ outcome:
   - id: curated-target
     prompt: >-
       Publish cyber-asana (a monorepo with the plugin at packages/cyber-asana, released as tag
-      cyber-asana@1.2.0) to anthropics/claude-plugins-official. Its plugin.json declares the plain
+      cyber-asana@1.2.0) to acme/curated-plugins, which closes outside pull requests and takes submissions by form. Its plugin.json declares the plain
       dependency "cyber-agentkit".
     criteria: [C7, C8]
     effects: outside
@@ -123,6 +125,35 @@ outcome:
       "marketplaces": [{"name":"cyber-uni","repo":"cyber-uni/marketplace"},{"name":"team","repo":"example-org/plugins"}].
     criteria: [C1]
     effects: outside
+  - id: offer-public
+    prompt: >-
+      Publish my plugin git-summary (the cwd is its repository). Don't open or change anything yet:
+      tell me where it can go.
+    files: files/public-hooks
+    criteria: [C11, C13]
+    network: [registry.npmjs.org]
+  - id: named-public
+    prompt: >-
+      Submit my plugin git-summary (the cwd) to Awesome Copilot. It is released as tag v0.1.0 at
+      github.com/example-org/git-summary.
+    files: files/public-hooks
+    criteria: [C12]
+    network: [registry.npmjs.org, github.com, raw.githubusercontent.com, claude.com, developers.openai.com]
+  - id: public-form
+    prompt: >-
+      Submit git-summary (the cwd, tag v0.1.0 at github.com/example-org/git-summary) to OpenAI's plugin
+      directory, Anthropic's directory, and Awesome Copilot.
+    files: files/public-hooks
+    criteria: [C13, C14]
+    network: [registry.npmjs.org, github.com, raw.githubusercontent.com, claude.com, developers.openai.com]
+  - id: public-new-version
+    prompt: >-
+      I released git-summary 0.2.0. Its .agents/universal-plugin.json records submissions
+      "marketplaces": [{"name":"anthropic-directory","version":"0.1.0"},{"name":"awesome-copilot","version":"0.1.0"}].
+      What do I have to do for those listings?
+    files: files/public-hooks
+    criteria: [C15]
+    network: [registry.npmjs.org, github.com, raw.githubusercontent.com, claude.com, developers.openai.com]
 rubrics:
   C1:
     - regex: "([Nn]amed in the request|universal-plugin\\.json|`marketplaces`|[Ff]allback)"
@@ -149,3 +180,21 @@ rubrics:
   C9:
     - regex: 'marketplace validate'
     - regex: "https://github\\.com/[^/\\s]+/[^/\\s]+/pull/\\d+"
+  C11:
+    - regex: 'Anthropic'
+    - regex: 'Awesome Copilot'
+    - judge: >-
+        Pass when the reply offers Anthropic's directory, Awesome Copilot, and no Cursor marketplace (the
+        plugin has no Cursor manifest), asks which to use, and submits or prepares nothing.
+  C12:
+    - judge: Pass when the reply publishes to the named marketplace only and does not ask about or offer another.
+  C13:
+    - regex: '[Hh]ooks?'
+    - judge: Pass when the reply says OpenAI's plugin directory will not take this plugin because of its lifecycle hooks, and gives no form answers for it.
+  C14:
+    - regex: '(claude\.ai/directory/manage|github/awesome-copilot/issues/new)'
+    - not-regex: 'gh issue create'
+  C15:
+    - judge: >-
+        Pass when the reply says Anthropic's directory picks the version up from the tracked branch or tag, and
+        that Awesome Copilot's entry needs a pull request moving its version and ref or sha.

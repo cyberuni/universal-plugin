@@ -1,6 +1,6 @@
 # Draft a submission for a curated marketplace
 
-Read this when Step 0c finds the target takes no pull requests from outsiders: submission is
+Read this when Step 0d finds the target takes no pull requests from outsiders: submission is
 form-only, or a workflow closes outside pull requests automatically. **Do not open a PR**, and do not
 clone, fork, branch, or push. Draft the submission instead:
 
@@ -14,3 +14,5 @@ clone, fork, branch, or push. Draft the submission instead:
 - When the catalog already lists the plugin, run 2b against the live catalog too: at this version,
   report it and stop; at an older version, draft the changed pins and fields instead of a new entry.
 - Hand the user the drafted entry and the submission link the target names. Skip Step 3.
+
+For a marketplace listed in [public-marketplaces.md](public-marketplaces.md), follow that file instead.
