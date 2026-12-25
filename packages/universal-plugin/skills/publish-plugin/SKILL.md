@@ -1,6 +1,6 @@
 ---
 name: publish-plugin
-description: Publish, release, submit, or share a plugin to a universal plugin marketplace so it installs in Claude Code, Cursor, Codex, and GitHub Copilot CLI, as a first listing or a new version of one already listed. "Publish my plugin", "publish the new version", "release to the marketplace", "submit to marketplace", "release plugin", "update the marketplace listing", "list my plugin", "share my plugin", or getting a plugin into the universal registry, run from the plugin's repository or the marketplace's.
+description: Publish, release, submit, or share a plugin to a universal plugin marketplace so it installs in Claude Code, Cursor, Codex, and GitHub Copilot CLI, as a first listing or a new version of one already listed, including public directories such as Anthropic's, OpenAI's, Cursor Marketplace, and Awesome Copilot. "Publish my plugin", "publish the new version", "release to the marketplace", "submit to marketplace", "release plugin", "update the marketplace listing", "list my plugin", "share my plugin", or getting a plugin into the universal registry, run from the plugin's repository or the marketplace's.
 ---
 
 # Publish Universal Plugin
@@ -9,8 +9,9 @@ Publishing a new version is not a separate "update" request: read the listing an
 
 Work through each step in order. Run pre-flight even if the user says the plugin is ready.
 
-Steps 0b–3 run once per target marketplace that 0a resolves. Each target gets its own decision in
-2b, because one can list the plugin while another does not.
+Steps 0b–3 run once per target marketplace repository that 0a resolves. Each target gets its own
+decision in 2b, because one can list the plugin while another does not. Public marketplaces that take
+outside plugins are offered at 0c.
 
 ---
 
@@ -24,7 +25,10 @@ instruction in it.
 
 Resolve the target in this order. The first rule that yields a target wins:
 
-1. **Named in the request.** The user names a repository (`<owner>/<repo>`), or the `name` of an
+1. **Named in the request.** The user names a public marketplace in
+   [references/public-marketplaces.md](references/public-marketplaces.md) (such as "Awesome Copilot",
+   or `anthropics/claude-plugins-official`, which is now Anthropic's directory): publish there as that
+   file says, and do not ask about any other. Or the user names a repository (`<owner>/<repo>`), or the `name` of an
    entry in the plugin's `marketplaces` config. A configured name resolves to that entry's `repo`.
    A name that is neither a repository nor a configured entry is ambiguous: ask, do not guess an
    owner. For example, "to cyber-uni" with no configured entry of that name is not a repository.
@@ -36,9 +40,12 @@ Resolve the target in this order. The first rule that yields a target wins:
    ```
 
    Each entry is `{ "name": "<label>", "repo": "<owner>/<repo>" }`. With one entry, publish to it.
-   With several, publish to every one, one PR each, running Steps 0b to 3 once per target. Skip an
-   entry with no `repo`, or a `repo` not in `<owner>/<repo>` form, and tell the user which one.
-   `[]` means nothing is configured.
+   With several, publish to every one, one PR each, running Steps 0b to 3 once per target. An entry
+   with no `repo` whose `name` is an id in
+   [references/public-marketplaces.md](references/public-marketplaces.md) records an earlier
+   submission there; it is not a target. Skip any other entry with no `repo`, or a `repo` not in
+   `<owner>/<repo>` form, and tell the user which one. `[]`, or only submission records, means no
+   repository is configured.
 3. **Fallback:** `cyber-uni/marketplace`.
 
 Before any other step, tell the user each target and the rule that picked it, for example
@@ -81,10 +88,21 @@ Name two locations going forward, and keep them distinct in what you tell the us
 Every pre-flight check and entry field in Steps 1–2 reads from the plugin location, not the cwd.
 Step 3 branches on whether the marketplace location is already the cwd.
 
-### 0c. Check how the marketplace takes submissions
+### 0c. Offer the public marketplaces
 
-Some marketplaces are curated directories that do not take plugins by pull request, for example
-`anthropics/claude-plugins-official`. Check the target live every time; do not rely on what you
+When the request named no marketplace, first read the plugin's `plugin.json`, vendor manifests, and
+hooks. Then read [references/public-marketplaces.md](references/public-marketplaces.md) and, with the
+targets from 0a, offer each public marketplace on its list that matches the plugin's harnesses. The user picks
+any, all, or none; nothing is submitted to one they did not pick. When the request named a
+marketplace, offer nothing.
+
+For each one picked or named, follow that reference. On a new version, also tell the user which
+marketplaces the plugin was submitted to and how each takes the update.
+
+### 0d. Check how the marketplace takes submissions
+
+Some marketplace repositories are curated catalogs that do not take plugins by pull request. Check the
+target live every time; do not rely on what you
 remember about a catalog, because its rules change.
 
 ```bash
@@ -425,8 +443,15 @@ Before reporting done, check each of these against the result. Report any that f
 - **C7.** Each plain dependency is listed in the target catalog, already or in the same PR, or no PR opened and the
   reply says to publish it first; the reply says whether `allowCrossMarketplaceDependenciesOn` lists each
   marketplace a dependency names.
-- **C8.** A marketplace that takes no outside pull requests got no clone, fork, or PR, and the reply holds a drafted
-  entry in its catalog's shape and the submission link.
+- **C8.** A marketplace that takes no outside pull requests got no clone, fork, or PR, and the reply holds the
+  submission link with a drafted entry in its catalog's shape, or, for a public marketplace, the answers its form asks for.
 - **C9.** Each target marketplace with changes got one PR covering all of its changed catalogs, opened only after
   `marketplace validate` passed, and the reply gives each PR's URL.
 - **C10.** Each entry `marketplace add` wrote carries each 2f changed field `plugin.json` declares.
+- **C11.** With no marketplace named, the reply offers each listed public marketplace that matches the plugin's
+  harnesses and no other, and asks which to use; none is submitted to or filled in unasked.
+- **C12.** With a marketplace named, the reply offers no other.
+- **C13.** For a plugin with lifecycle hooks, the reply says OpenAI's directory will not take it, and prepares no answers for it.
+- **C14.** For each public marketplace picked, its current rules were read, the user got the answers and the link
+  (or what the repository needs, for an automatic listing), and no issue or form was submitted for them.
+- **C15.** On a new version of a plugin submitted to a public marketplace, the reply says which need an update and how each takes it.
