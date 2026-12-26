@@ -1,6 +1,6 @@
 ---
 name: adopt-upx
-description: Use this skill when the user wants to make their skills use upx — the fast local-first package runner shipped as @repobuddy/upx. Trigger on phrases like "make my skills use upx", "adopt the upx runner", "speed up npx calls", "switch to upx", or "rewrite npx pins to upx". Rewrites `npx <pkg>@<version>` references to a caret range on `upx` (`^<major>`, or `^0.<minor>` for a 0.x pin) across one skill, a named set, or every skill in the project.
+description: Use this skill when the user wants to make their skills use upx — the fast local-first package runner shipped as @cyberuni/upx. Trigger on phrases like "make my skills use upx", "adopt the upx runner", "speed up npx calls", "switch to upx", or "rewrite npx pins to upx". Rewrites `npx <pkg>@<version>` references to a caret range on `upx` (`^<major>`, or `^0.<minor>` for a 0.x pin) across one skill, a named set, or every skill in the project.
 metadata:
   pin-exempt: true
 ---
@@ -19,13 +19,24 @@ running it broadly.
 
 ## Prerequisites
 
-Install the runner:
+See which packages that provide `upx` are installed globally:
 
 ```bash
-npm i -g @repobuddy/upx
+npm ls -g --depth=0 @repobuddy/upx @cyberuni/upx universal-plugin
 ```
 
-This puts the `upx` bin on PATH. Verify:
+Then act on what it lists. Only one of these packages can own the `upx` command: npm fails with
+`EEXIST` when a second one is installed. Do not pass `--force` to get past it; a later update or
+removal of the other package takes the command away again.
+
+| Installed globally | Do |
+|---|---|
+| `@repobuddy/upx`, the runner's earlier, deprecated name | `npm rm -g @repobuddy/upx`, then `npm i -g @cyberuni/upx` |
+| `universal-plugin` | Nothing: it already provides `upx`. To get the current runner, `npm i -g universal-plugin@latest`. Its `upx` bin goes away in the next major; to switch now, `npm rm -g universal-plugin`, then `npm i -g @cyberuni/upx` |
+| `@cyberuni/upx` | Nothing |
+| none of them | `npm i -g @cyberuni/upx` |
+
+Verify that the `upx` bin is on PATH:
 
 ```bash
 upx --help
@@ -96,7 +107,7 @@ a no-op (there's no `npx` left to match), so it's safe to run again after adding
 
 A skill rewritten to `upx` now depends on the `upx` bin being on that environment's PATH.
 `npx` always ships with npm — every Node environment has it. `upx` does not — it only exists after
-`npm i -g @repobuddy/upx`. So this is a deliberate opt-in for environments where
+`npm i -g @cyberuni/upx`. So this is a deliberate opt-in for environments where
 `universal-plugin` is installed globally, not a safe-by-default swap.
 
 Mitigating factor: `upx` itself falls back to plain `npx` on a miss (no local/global install

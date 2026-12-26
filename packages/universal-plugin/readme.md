@@ -123,17 +123,25 @@ npx universal-plugin self-update <version>            # update the version pin i
 
 ## upx, the fast package runner
 
-`upx` now ships as its own package, [`@repobuddy/upx`](https://www.npmjs.com/package/@repobuddy/upx).
+`upx` now ships as its own package, [`@cyberuni/upx`](https://www.npmjs.com/package/@cyberuni/upx).
 
 `upx <pkg>@^<major>` looks for an already-installed version satisfying the range, checking local
 `node_modules` first and then global. It spawns that binary directly, skipping the resolve step that
 costs `npx` a registry round-trip on every call. When nothing installed matches, it falls back to
-`npx`. See [its measurements](https://repobuddy.github.io/upx/concepts/measurements/) for what that
+`npx`. See [its measurements](https://cyberuni.github.io/upx/concepts/measurements/) for what that
 is worth on current npm.
 
 ```sh
-npm i -g @repobuddy/upx
+npm i -g @cyberuni/upx
 upx cyber-skills@^2 audit validate
+```
+
+Moving from `@repobuddy/upx`, the runner's earlier name? Remove it first. Both install a `upx`
+command, so npm fails with `EEXIST` while the old one is there.
+
+```sh
+npm rm -g @repobuddy/upx
+npm i -g @cyberuni/upx
 ```
 
 Use a caret range on the major rather than an exact pin, so one global install serves every caller.
@@ -142,9 +150,11 @@ The `adopt-upx` skill rewrites references to this form.
 `upx` only works once it is installed globally. `npx` ships with npm, so keep `npx` as the default
 anywhere you cannot guarantee that install.
 
-> **Deprecated:** `universal-plugin` still installs a `upx` bin that re-exports `@repobuddy/upx`, so
-> existing global installs keep working. It will be removed in the next major — install
-> `@repobuddy/upx` directly.
+> **Deprecated:** `universal-plugin` still installs a `upx` bin that re-exports `@cyberuni/upx`, so
+> existing global installs keep working. It will be removed in the next major.
+> A global install of `universal-plugin` already puts a `upx` command on PATH, so
+> `npm i -g @cyberuni/upx` fails with `EEXIST` beside it. To switch to the standalone package, run
+> `npm rm -g universal-plugin` first.
 
 ## Related
 

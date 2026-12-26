@@ -4,7 +4,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 
-// The deprecated `upx` bin re-exports the standalone runner; these check the runner still runs through it.
+// The deprecated `upx` bin re-exports `@cyberuni/upx`; these check the runner still runs through it.
 const bin = path.resolve('bin/upx.mjs')
 
 let root: string
@@ -46,4 +46,10 @@ test('runs an installed package that satisfies the range, passing args and exit 
 test('exits 127 under --local-only when nothing installed satisfies the range', () => {
 	const result = upx('--local-only', 'upx-fixture@^2')
 	expect(result.status).toBe(127)
+})
+
+test('prints the deprecation notice naming @cyberuni/upx on --help', () => {
+	const result = upx('--help')
+	expect(result.stderr).toMatch(/deprecated/)
+	expect(result.stderr).toMatch(/npm i -g @cyberuni\/upx/)
 })

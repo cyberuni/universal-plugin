@@ -78,7 +78,7 @@ npx universal-plugin@$(npm view universal-plugin version) \
   config add --key sdd-plugins --entry '{"name":"my-plugin","handles":["agent evaluation"]}'
 ```
 
-If [`@repobuddy/upx`](https://github.com/repobuddy/upx) is installed globally, `upx` runs the same
+If [`@cyberuni/upx`](https://github.com/cyberuni/upx) is installed globally, `upx` runs the same
 call faster, using a caret range so one global install serves every caller at that major:
 
 ```bash
