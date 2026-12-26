@@ -60,10 +60,10 @@ each call costs, how reproducible it is, and what has to be installed before the
 This page records how to choose one.</p>
 <p><code dir="auto">npx &lt;pkg&gt;@&lt;version&gt;</code> re-resolves and re-spawns on every call — even when the package is already
 cached — and it never reuses a global install.
-<a href="https://repobuddy.github.io/upx"><code dir="auto">upx</code></a> is a local-first alternative: it resolves a semver <strong>range</strong>
+<a href="https://cyberuni.github.io/upx"><code dir="auto">upx</code></a> is a local-first alternative: it resolves a semver <strong>range</strong>
 against installs that already exist and spawns the binary directly, falling back to <code dir="auto">npx</code> on a miss.
 Measured against a warm <code dir="auto">npx</code> on npm 12, that is roughly <strong>3× faster per call</strong>
-(<a href="https://repobuddy.github.io/upx/concepts/measurements/">method and numbers</a> — re-run them before
+(<a href="https://cyberuni.github.io/upx/concepts/measurements/">method and numbers</a> — re-run them before
 quoting them, since the gap narrows as npm gets faster).</p>
 <p><code dir="auto">upx</code>’s own documentation carries the resolution algorithm and the failure modes that belong to the
 runner. What follows is what the choice means <strong>for a plugin</strong>.</p>
@@ -91,8 +91,10 @@ written and tested against. A stale global install that still satisfies the rang
 <code dir="auto">npx &lt;pkg&gt;@&lt;exact&gt;</code> cannot do this.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="it-is-not-ambient-so-it-needs-a-bootstrap">It is not ambient, so it needs a bootstrap</h3><a class="sl-anchor-link" href="#it-is-not-ambient-so-it-needs-a-bootstrap"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “It is not ambient, so it needs a bootstrap”</span></a></div>
 <p><code dir="auto">npx</code> ships with npm; it is on every machine that has Node. <code dir="auto">upx</code> only exists after
-<code dir="auto">npm i -g @repobuddy/upx</code>. A skill whose command word is <code dir="auto">upx</code> will fail with <code dir="auto">command not found</code>
+<code dir="auto">npm i -g @cyberuni/upx</code>. A skill whose command word is <code dir="auto">upx</code> will fail with <code dir="auto">command not found</code>
 anywhere that install has not happened.</p>
+<p>A machine that still has <code dir="auto">@repobuddy/upx</code>, the runner’s earlier name, needs
+<code dir="auto">npm rm -g @repobuddy/upx</code> first: both packages install a <code dir="auto">upx</code> command, so npm fails with <code dir="auto">EEXIST</code>.</p>
 <p>This matters most for <strong>non-npm plugin distribution</strong>. A plugin installed from a git source drops
 skill files into a consuming repo that depends on nothing — a bare <code dir="auto">upx</code> there is exactly the
 “requires a global install” failure that pinned <code dir="auto">npx &lt;pkg&gt;@&lt;version&gt;</code> was adopted to avoid. Keep
@@ -223,7 +225,7 @@ version, and <code dir="auto">plugin version</code> stamps that version too.</p>
 </table>
 <div class="sl-heading-wrapper level-h2"><h2 id="related">Related</h2><a class="sl-anchor-link" href="#related"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Related”</span></a></div>
 <ul>
-<li><a href="https://github.com/repobuddy/upx"><code dir="auto">@repobuddy/upx</code></a> — the runner itself: measurements, the
+<li><a href="https://github.com/cyberuni/upx"><code dir="auto">@cyberuni/upx</code></a> — the runner itself: measurements, the
 resolution algorithm, and its own failure modes</li>
 <li><a href="../../getting-started/installation/">Installation</a> — installing <code dir="auto">upx</code></li>
 <li>The <code dir="auto">adopt-upx</code> skill rewrites <code dir="auto">npx &lt;pkg&gt;@&lt;version&gt;</code> references to <code dir="auto">upx &lt;pkg&gt;@^&lt;major&gt;</code></li>
