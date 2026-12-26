@@ -22,7 +22,7 @@ export default defineConfig({
 	// these packages are inlined and nothing else shipped imports them, they live in
 	// `devDependencies`: installing the published package does not need them.
 	//
-	// `@repobuddy/upx` is deliberately absent: it is not reachable from `src/cli.ts`.
+	// `@cyberuni/upx` is deliberately absent: it is not reachable from `src/cli.ts`.
 	// The in-flight upx extraction added it so the separate `bin/upx.mjs` shim can
 	// re-export it, and that shim is not a tsdown entry — so it stays a real runtime
 	// dependency and the `upx` bin still needs an installed tree. Only the

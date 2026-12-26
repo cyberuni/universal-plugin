@@ -51,7 +51,7 @@
 		"verify": "pnpm typecheck && pnpm lint && pnpm test"
 	},
 	"dependencies": {
-		"@repobuddy/upx": "^0.2.0",
+		"@cyberuni/upx": "^0.4.0",
 		"rolldown": "^1.2.11"
 	},
 	"devDependencies": {

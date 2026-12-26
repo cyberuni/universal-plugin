@@ -9,10 +9,10 @@ This page records how to choose one.
 
 `npx <pkg>@<version>` re-resolves and re-spawns on every call — even when the package is already
 cached — and it never reuses a global install.
-[`upx`](https://repobuddy.github.io/upx) is a local-first alternative: it resolves a semver **range**
+[`upx`](https://cyberuni.github.io/upx) is a local-first alternative: it resolves a semver **range**
 against installs that already exist and spawns the binary directly, falling back to `npx` on a miss.
 Measured against a warm `npx` on npm 12, that is roughly **3× faster per call**
-([method and numbers](https://repobuddy.github.io/upx/concepts/measurements/) — re-run them before
+([method and numbers](https://cyberuni.github.io/upx/concepts/measurements/) — re-run them before
 quoting them, since the gap narrows as npm gets faster).
 
 `upx`'s own documentation carries the resolution algorithm and the failure modes that belong to the
@@ -49,8 +49,11 @@ written and tested against. A stale global install that still satisfies the rang
 ### It is not ambient, so it needs a bootstrap
 
 `npx` ships with npm; it is on every machine that has Node. `upx` only exists after
-`npm i -g @repobuddy/upx`. A skill whose command word is `upx` will fail with `command not found`
+`npm i -g @cyberuni/upx`. A skill whose command word is `upx` will fail with `command not found`
 anywhere that install has not happened.
+
+A machine that still has `@repobuddy/upx`, the runner's earlier name, needs
+`npm rm -g @repobuddy/upx` first: both packages install a `upx` command, so npm fails with `EEXIST`.
 
 This matters most for **non-npm plugin distribution**. A plugin installed from a git source drops
 skill files into a consuming repo that depends on nothing — a bare `upx` there is exactly the
@@ -181,7 +184,7 @@ version, and `plugin version` stamps that version too.
 
 ## Related
 
-- [`@repobuddy/upx`](https://github.com/repobuddy/upx) — the runner itself: measurements, the
+- [`@cyberuni/upx`](https://github.com/cyberuni/upx) — the runner itself: measurements, the
   resolution algorithm, and its own failure modes
 - [Installation](../../getting-started/installation/) — installing `upx`
 - The `adopt-upx` skill rewrites `npx <pkg>@<version>` references to `upx <pkg>@^<major>`

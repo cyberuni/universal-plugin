@@ -62,7 +62,7 @@ reserved for compiling skill scripts into one self-contained file.
 
 ## Fast alternative: upx
 
-[`@repobuddy/upx`](https://github.com/repobuddy/upx) (`npm i -g @repobuddy/upx`) runs an
+[`@cyberuni/upx`](https://github.com/cyberuni/upx) (`npm i -g @cyberuni/upx`) runs an
 already-installed CLI directly instead of resolving one on every call. See
 [Choosing a runner](../../concepts/npx-and-upx/) for the cases where `npx` is still the right
 runner.

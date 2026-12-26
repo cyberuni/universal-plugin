@@ -167,7 +167,7 @@ Where a new concept lives — slot here, do not invent placement (strategy = **c
   reads it back as a string so skills ask the CLI for it (issue #79). Entry-shape validation beyond
   valid JSON + a required `name` (the `add` merge key) is the **consumer's**, not this CLI's.
 - **a new fast-invocation / package-runner op** (run an installed CLI in place of `npx`) → out of
-  scope; that is [`@repobuddy/upx`](https://github.com/repobuddy/upx), a separate package
+  scope; that is [`@cyberuni/upx`](https://github.com/cyberuni/upx), a separate package
   (the `upx` bin). **Charter note:** a generic runner is broader than "derive/validate/scaffold the
   manifest", but it lives here deliberately — `plugin version` already stamps `upx` references at release,
   so the runner and its emitter ship and version as one unit — and ships as a **separate lean bin** so

@@ -24,4 +24,6 @@ allowBuilds:
 minimumReleaseAge: 1440 # 1 day
 minimumReleaseAgeStrict: true
 
-minimumReleaseAgeExclude: []
+minimumReleaseAgeExclude:
+  # min-release-age: exempt @cyberuni/upx@0.4.0 until 2026-12-27T22:00:00Z
+  - '@cyberuni/upx@0.4.0'

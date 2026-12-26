@@ -12,7 +12,8 @@ cached).
 
 ## What it does
 
-1. Confirms `upx` is installed (`npm i -g @repobuddy/upx`) and on PATH.
+1. Confirms `upx` is installed (`npm i -g @cyberuni/upx`) and on PATH. If the deprecated
+   `@repobuddy/upx` is installed, it is removed first: both install a `upx` command.
 2. Rewrites `npx <pkg>@<concrete-semver>` → `upx <pkg>@^<major>` (or `^0.<minor>` for a 0.x pin)
    across a chosen scope:
    - one specific skill (a path)
@@ -29,7 +30,7 @@ cached).
 ## Tradeoff
 
 A rewritten skill depends on `upx` being on PATH. `npx` ships with every npm install; `upx` only
-exists after `npm i -g @repobuddy/upx`. This is an opt-in migration, not a safe default.
+exists after `npm i -g @cyberuni/upx`. This is an opt-in migration, not a safe default.
 
 ## Install
 

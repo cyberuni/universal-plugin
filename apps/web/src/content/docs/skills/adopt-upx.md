@@ -4,7 +4,7 @@ description: Rewrite npx <pkg>@<version> references in your skills to a caret ra
 ---
 
 Rewrites `npx <pkg>@<version>` references inside `SKILL.md` files to a caret range on `upx` — the
-fast local-first runner shipped as [`@repobuddy/upx`](https://github.com/repobuddy/upx). This is an
+fast local-first runner shipped as [`@cyberuni/upx`](https://github.com/cyberuni/upx). This is an
 opt-in migration, not a default: see [Choosing a runner](../../concepts/npx-and-upx/) for when `npx`
 is still the right choice.
 
@@ -29,10 +29,14 @@ idempotent — running it again over already-rewritten files is a no-op.
 ## The tradeoff
 
 A skill rewritten to `upx` depends on the `upx` bin being on that environment's PATH. `npx` always
-ships with npm; `upx` only exists after `npm i -g @repobuddy/upx`. `upx` itself falls back to plain
+ships with npm; `upx` only exists after `npm i -g @cyberuni/upx`. `upx` itself falls back to plain
 `npx` on a version miss, but only once the shell has found the `upx` bin in the first place — if it
 isn't on PATH at all, the shell fails before that fallback ever runs. The skill says this out loud
 before rewriting anything broadly.
+
+If `@repobuddy/upx`, the runner's earlier name, is installed, the skill removes it before installing
+`@cyberuni/upx`, because both install a `upx` command. A global install of `universal-plugin` already
+provides `upx`, so the skill installs nothing beside it.
 
 ## See also
 

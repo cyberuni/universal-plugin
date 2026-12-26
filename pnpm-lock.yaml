@@ -225,9 +225,9 @@ importers:
 
   packages/universal-plugin:
     dependencies:
-      '@repobuddy/upx':
-        specifier: ^0.2.0
-        version: 0.2.0
+      '@cyberuni/upx':
+        specifier: ^0.4.0
+        version: 0.4.0
       rolldown:
         specifier: ^1.2.11
         version: 1.4.0
@@ -771,6 +771,11 @@ packages:
   '@ctrl/tinycolor@4.3.2':
     resolution: {integrity: sha512-2UDbkHfMvSXVPLkj7VEwS9NMtu/miOOwkHGn7loA8zxUROlwpJF1UYqXfaIHIaHD4o5a80ouir6QyXbimLk9fg==}
     engines: {node: '>=14'}
+
+  '@cyberuni/upx@0.4.0':
+    resolution: {integrity: sha512-PTFT6xZdLKir876CAtrppVymMZErxd9n0DCG/xSXszCpIc3A7ACnAKxSPNiUSDotVLQsdd19cx9vVa24dZPBQA==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   '@emmetio/abbreviation@2.3.3':
     resolution: {integrity: sha512-mgv58UrU3rh4YgbE/TzgLQwJ3pFsHHhCLqY20aJq+9comytTXUDNGG/SMtSeMJdkpxgXSXunBGLD8Boka3JyVA==}
@@ -1467,11 +1472,6 @@ packages:
     peerDependencies:
       '@biomejs/biome': '>= 2.6.0'
 
-  '@repobuddy/upx@0.2.0':
-    resolution: {integrity: sha512-uoiPhl9RkZGH9DqIZbsFDdcljmmZEemLNwSB0ZJFcqYs/rq86kFZEb//YFw9NNmHt+jlHtSCwIoAGAaIe4q0Vw==}
-    engines: {node: '>=22'}
-    hasBin: true
-
   '@rolldown/binding-android-arm-eabi@1.3.4':
     resolution: {integrity: sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2146,6 +2146,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -3964,6 +3965,8 @@ snapshots:
 
   '@ctrl/tinycolor@4.3.2': {}
 
+  '@cyberuni/upx@0.4.0': {}
+
   '@emmetio/abbreviation@2.3.3':
     dependencies:
       '@emmetio/scanner': 1.0.4
@@ -4444,10 +4447,6 @@ snapshots:
   '@repobuddy/biome@2.7.0(@biomejs/biome@2.6.10)':
     dependencies:
       '@biomejs/biome': 2.6.10
-
-  '@repobuddy/upx@0.2.0':
-    dependencies:
-      semver: 7.8.6
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true
