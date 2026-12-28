@@ -47,6 +47,8 @@ jobs:
       command: ${{ needs.changes.outputs.docs-only == 'true' && 'web build' || 'verify' }}
       skip-codecov: ${{ needs.changes.outputs.docs-only == 'true' }}
       skip-playwright: true
+      # No default-branch run saves a Windows pnpm store cache for these jobs.
+      save-cache-on-every-branch: true
 
   # This job proves the CLI runs on Windows, where an absolute path passed to `import()` crashes
   # Node's ESM loader (issue #250). The package's own plugin.json compiles skill scripts, so
@@ -61,6 +63,9 @@ jobs:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
       - uses: repobuddy/.github/.github/actions/setup-node-pnpm@v2
+        with:
+          # No default-branch run saves a Windows pnpm store cache for this job.
+          save-cache-on-every-branch: 'true'
       - run: pnpm install
       - run: pnpm --filter universal-plugin build
       - name: plugin build --check
