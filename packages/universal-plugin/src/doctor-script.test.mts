@@ -20,8 +20,6 @@ let root: string
 beforeEach(() => {
 	root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'universal-plugin-doctor-')))
 	git('init', '--initial-branch', 'main')
-	git('config', 'user.email', 'doctor@example.test')
-	git('config', 'user.name', 'doctor')
 })
 afterEach(() => {
 	// Windows briefly holds files of a just-exited git, so the removal retries.
