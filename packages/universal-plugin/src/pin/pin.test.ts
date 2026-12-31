@@ -179,3 +179,53 @@ describe('pinRunnerArgs — carrying the rest of the argv through', () => {
 		expect(pinRunnerArgs([null, 'cyber-asana'], '1.0.0')?.args).toEqual([null, 'cyber-asana@1.0.0'])
 	})
 })
+
+describe('runner options before the package (#358)', () => {
+	const prefixForms = [['--prefix=/tmp/x'], ['--prefix', '/tmp/x']]
+
+	it.each(prefixForms)('reads and stamps argv past %j', (...option) => {
+		const args = ['--yes', ...option, 'demo-cli@0.14.0', 'mcp']
+		expect(pinRunnerArgs(args, '0.15.0')).toEqual({
+			args: ['--yes', ...option, 'demo-cli@0.15.0', 'mcp'],
+			pkg: 'demo-cli',
+			previous: '0.14.0',
+		})
+	})
+
+	it('takes the package after --', () => {
+		expect(pinRunnerArgs(['-y', '--', 'demo-cli@1.0.0'], '2.0.0')?.pkg).toBe('demo-cli')
+	})
+
+	it.each([
+		[['--package', 'demo-cli@1.0.0', 'demo']],
+		[['--package=demo-cli@1.0.0', 'demo']],
+		[['-p', 'demo-cli@1.0.0', 'demo']],
+		[['-c', 'demo']],
+		[['--prefix', 'demo-cli']],
+	])('finds no package specifier in %j', (args) => {
+		expect(pinRunnerArgs(args, '2.0.0')).toBeNull()
+	})
+
+	it.each([
+		'npx --yes --prefix=/tmp/x demo-cli@0.14.0',
+		'npx --yes --prefix /tmp/x demo-cli@0.14.0',
+		'npx -y --prefix "/tmp/a b" demo-cli@0.14.0',
+		"npx -y --prefix=<this skill's folder> demo-cli@0.14.0",
+		'npx -y --prefix "$(dirname "$0")" demo-cli@0.14.0',
+		'npx -q --registry https://user@host/npm --no-audit demo-cli@0.14.0',
+		'upx --local-only --root ~/plugins/demo demo-cli@0.14.0',
+		'"npx --prefix=/tmp/x demo-cli@0.14.0"',
+	])('extracts the package from %s', (text) => {
+		expect(extractPins(text).map((pin) => [pin.pkg, pin.current])).toEqual([['demo-cli', '0.14.0']])
+	})
+
+	it.each([
+		'npx --prefix other@1.0.0',
+		'npx --package demo-cli@1.0.0 demo@2.0.0',
+		'npx -p demo-cli@1.0.0 demo',
+		'`npx --yes` then install demo-cli@1.0.0',
+		'npx -y build demo-cli@1.0.0',
+	])('reads no pin from %s', (text) => {
+		expect(extractPins(text)).toEqual([])
+	})
+})

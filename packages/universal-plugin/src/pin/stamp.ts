@@ -1,5 +1,5 @@
 import type { PinFs } from './fs.js'
-import { extractPins } from './pin.js'
+import { extractPins, locatePins } from './pin.js'
 
 type StampStatus = 'pinned' | 'unchanged' | 'skipped'
 
@@ -33,18 +33,25 @@ export interface VersionSource {
 	resolve(pkg: string): { inWorkspace: false } | { inWorkspace: true; version: string | undefined }
 }
 
-function escapeRegExp(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-/** Rewrites every `npx <pkg>@<anything>` or `upx <pkg>@<anything>` occurrence in `content` to
- *  `<runner> <pkg>@<next>`, regardless of whether the occurrence is a concrete version or a
- *  placeholder like `<version>` — so every reference to one CLI converges on the same resolved
- *  value. `forceRunner` omitted preserves each occurrence's existing runner word (an `npx`
- *  reference stays `npx`, an `upx` reference stays `upx`). */
+/** Rewrites the version of every `npx` or `upx` call of `pkg` in `content` to `next`, whether it
+ *  was a concrete version or a placeholder like `<version>` — so every reference to one CLI
+ *  converges on the same resolved value. Options before the package are left as written.
+ *  `forceRunner` omitted preserves each occurrence's existing runner word (an `npx` reference stays
+ *  `npx`, an `upx` reference stays `upx`). */
 function rewritePin(content: string, pkg: string, next: string, forceRunner?: 'npx' | 'upx'): string {
-	const pattern = new RegExp(`(npx|upx)(\\s+(?:--yes\\s+|-y\\s+)?${escapeRegExp(pkg)}@)[^\\s\`'")]+`, 'g')
-	return content.replace(pattern, (_match, runner: string, mid: string) => `${forceRunner ?? runner}${mid}${next}`)
+	let result = content
+	// Last first, so an earlier pin's offsets still hold.
+	for (const pin of locatePins(content).reverse()) {
+		if (pin.pkg !== pkg || pin.versionEnd === pin.versionStart) continue
+		const runner = forceRunner ?? pin.runner
+		result =
+			result.slice(0, pin.runnerAt) +
+			runner +
+			result.slice(pin.runnerAt + pin.runner.length, pin.versionStart) +
+			next +
+			result.slice(pin.versionEnd)
+	}
+	return result
 }
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---/

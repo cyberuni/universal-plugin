@@ -201,6 +201,17 @@ Feature: plugin version — move the plugin's version, and keep every version-ca
     Then "skills/use/SKILL.md" contains "npx -y my-cli@1.3.0 go"
     And "skills/use/scripts/run.mjs" contains "npx my-cli@1.3.0"
 
+  Scenario Outline: a skill pin behind a runner option is stamped
+    Given the plugin's package "my-cli" is at version "1.3.0"
+    And "skills/use/SKILL.md" contains "npx --yes <option> my-cli@1.2.3 go"
+    When I run "universal-plugin plugin version --from-package --root <root>"
+    Then "skills/use/SKILL.md" contains "npx --yes <option> my-cli@1.3.0 go"
+
+    Examples:
+      | option          |
+      | --prefix=/tmp/x |
+      | --prefix /tmp/x |
+
   Scenario: skill pins are stamped in json, yaml and txt files
     Given the plugin's package "my-cli" is at version "1.3.0"
     And a "json", a "yaml" and a "txt" file under "skills/use" each pin "upx my-cli@1.2.3"
@@ -277,6 +288,16 @@ Feature: plugin version — move the plugin's version, and keep every version-ca
     When I run "universal-plugin plugin version --from-package --root <root>"
     Then that entry in "mcp.json" runs "npx -y my-cli@1.3.0 mcp"
     And it still carries "pinToPluginVersion"
+
+  Scenario Outline: a marked entry with a runner option before the package is stamped
+    Given "plugin.json" carries an inline mcpServers entry running "npx --yes <option> my-cli@1.2.3" marked "pinToPluginVersion"
+    When I run "universal-plugin plugin version --from-package --root <root>"
+    Then that entry in "plugin.json" runs "npx --yes <option> my-cli@1.3.0"
+
+    Examples:
+      | option          |
+      | --prefix=/tmp/x |
+      | --prefix /tmp/x |
 
   Scenario: an mcp file with nothing to move is left unwritten
     Given "mcp.json" has no entry marked "pinToPluginVersion"

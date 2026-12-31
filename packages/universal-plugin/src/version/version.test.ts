@@ -285,6 +285,15 @@ describe('planVersion — stamp the skills', () => {
 		expect(result.rows.filter((r) => r.action === 'stamped').map((r) => r.path)).toContain('skills/a/scripts/run.mjs')
 	})
 
+	it.each(['--prefix=/tmp/x', '--prefix /tmp/x'])(
+		'stamps a pin behind %s and records it in the pins map (#358)',
+		(option) => {
+			const result = plan({ ...own, skillFiles: [skill(`npx --yes ${option} my-cli@1.2.3 go`)] }, '1.3.0')
+			expect(result.files[0]?.content).toBe(`npx --yes ${option} my-cli@1.3.0 go`)
+			expect(result.json).toContainEqual({ path: PINS_MAP_PATH, content: { 'my-cli': '1.3.0' } })
+		},
+	)
+
 	it('pins another workspace CLI to its workspace version and leaves an external one alone', () => {
 		const result = plan(
 			{ ...own, skillFiles: [skill('npx tool@0.1.0 && npx far-away@3.0.0')], workspace: { tool: '0.2.0' } },
@@ -392,6 +401,17 @@ describe('planVersion — stamp the mcpServers pin (#56)', () => {
 		const uext = (result.manifest['extensions'] as Record<string, Record<string, any>>)['org.cyberuni.universal-plugin']
 		expect(uext?.['mcpServers'].srv).toEqual({ ...marked, args: ['-y', 'cyber-asana@1.3.0', 'mcp'] })
 	})
+
+	it.each([[['--prefix=/tmp/x']], [['--prefix', '/tmp/x']]])(
+		'stamps a marked entry whose args carry %j before the package (#358)',
+		(option) => {
+			const entry = { ...marked, args: ['--yes', ...option, 'cyber-asana@1.2.3'] }
+			const result = plan({ mcpFiles: [{ path: 'mcp.json', content: { mcpServers: { srv: entry } } }] }, '1.3.0')
+			expect(result.json[0]?.content).toEqual({
+				mcpServers: { srv: { ...marked, args: ['--yes', ...option, 'cyber-asana@1.3.0'] } },
+			})
+		},
+	)
 
 	it('stamps a marked entry in an authored mcp file', () => {
 		const result = plan({ mcpFiles: [{ path: 'mcp.json', content: { mcpServers: { srv: marked } } }] }, '1.3.0')
