@@ -251,8 +251,8 @@ importers:
         specifier: ^15.0.0
         version: 15.1.0
       cyber-agentkit:
-        specifier: ^2.0.0
-        version: 2.17.0
+        specifier: ^3.0.0
+        version: 3.8.1
       knip:
         specifier: ^6.14.1
         version: 6.52.0(@clack/prompts@1.9.0)
@@ -2099,8 +2099,8 @@ packages:
     resolution: {integrity: sha512-0LrrStPOdJj+SPCCrGhzryycLjwcgUSHBtxNA8aIDxf0GLsRh1cKYhB00Gd1lDOS4yGH69+SNn13+TWbVHETFQ==}
     engines: {node: ^10 || ^12.20.0 || ^14.13.0 || >=15.0.0, npm: '>=7.0.0'}
 
-  cyber-agentkit@2.17.0:
-    resolution: {integrity: sha512-uZUPfcNii5PMLXyO+E+uTXBwFiJe3531oAENVhz8F9zngNUDABBuaL5za4/nApIniKaLPeOby5K1oqoWI7TN4A==}
+  cyber-agentkit@3.8.1:
+    resolution: {integrity: sha512-P4IaBvKAvDLVvhykhcqj3jgVtasJ3Kh8p4aVug6ItXSjNVe9VhV2PCthxEVzgxh/xEGUI9DDl8MrAk5KiX1oKg==}
     engines: {node: ^22.12 || >=24}
     hasBin: true
     peerDependencies:
@@ -5073,7 +5073,7 @@ snapshots:
     dependencies:
       css-tree: 2.2.1
 
-  cyber-agentkit@2.17.0: {}
+  cyber-agentkit@3.8.1: {}
 
   debug@4.4.3:
     dependencies:
