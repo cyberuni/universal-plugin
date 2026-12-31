@@ -195,6 +195,57 @@ describe('the forwarder at run time', () => {
 		expect(run('pkg/skills/demo/scripts/demo.mjs', ['a']).stdout).toEqual({ cli: ['a'] })
 	})
 
+	/** A complete single-file bin: nothing else to import, so anything but a local run misread its text. */
+	function singleFile(source: string) {
+		write('pkg/package.json', JSON.stringify({ name: 'demo-pkg', bin: { demo: 'bin/demo.mjs' } }))
+		write('pkg/bin/demo.mjs', `${source}\nconsole.log(JSON.stringify({ bin: process.argv.slice(2) }))\n`)
+		forwarder('pkg/skills/demo/scripts/demo.mjs', demo)
+		return run('pkg/skills/demo/scripts/demo.mjs', ['a'])
+	}
+
+	// Text in comments and literals names no file the bin loads (issue #357).
+	for (const [kind, source] of [
+		['import() in a line comment', "// types come from import('./types')"],
+		['import() in a block comment', "/** @type {import('./types').Config} */\nconst config = {}"],
+		['require() in a string', `const hint = 'add require("./config") to your file'`],
+		['a comment that says require(id)', '// plugins are loaded with require(id)'],
+		['a computed import() in a string', "const hint = 'call import(file) yourself'"],
+		['an import in a template literal', "const out = `import './a'\nrequire(id)`"],
+		['an import in a template after a substitution', "const out = `${[1].map((n) => `${n}`)} from './a'`"],
+		['require() in a regular expression', 'const re = /["\'`]require("\\.\\/a")|import(x)/g'],
+		['a string from() is handed', "const chars = Array.from('./a')"],
+	]) {
+		it(`runs a complete bin that has ${kind}`, () => {
+			const result = singleFile(source)
+
+			expect(result.stdout).toEqual({ bin: ['a'] })
+			expect(result.stderr).toBe('')
+		})
+	}
+
+	// A missed import would run an incomplete build, so literals and comments must end where they end.
+	for (const [kind, source] of [
+		['a string holding //', "const url = 'http://x'; await import('./missing.mjs')"],
+		['a string holding /*', "const glob = 'src/*'; await import('./missing.mjs'); /* end */"],
+		['a regular expression holding a quote', "const re = /'/g; await import('./missing.mjs')"],
+		['a regular expression holding /*', "const re = /[/*]/; await import('./missing.mjs'); /* end */"],
+		['a regular expression after if ()', "if (process) /`/.test('')\nawait import('./missing.mjs')"],
+		['a regular expression after return', "const f = () => { return /\"/ }\nawait import('./missing.mjs')"],
+		['divisions', "const a = 4, n = a++ / 2 + (a) / 1; await import('./missing.mjs') // /"],
+		['a template substitution', "const t = `${await import('./missing.mjs')}`"],
+		['a comment inside import()', "await import(/* lazy */ './missing.mjs')"],
+		['a side-effect import', "import'./missing.mjs'"],
+		['a re-export', "export * from './missing.mjs'"],
+		['a concatenated path', "const n = 'a'; await import('./' + n)"],
+		['a template literal path', 'await import(`./missing.mjs`)'],
+	]) {
+		it(`runs npx when the bin names a file it cannot find after ${kind}`, () => {
+			const result = singleFile(source)
+
+			expect(result.stdout).toEqual({ npx: ['-y', prefix('pkg/skills/demo/scripts'), 'demo-pkg@1.2.0', 'a'] })
+		})
+	}
+
 	for (const output of ['dist', 'esm']) {
 		it(`warns in a dev checkout when ${output}/, the folder the bin imports, is older than src, and still runs the bin`, () => {
 			builtCheckout('pkg', output)

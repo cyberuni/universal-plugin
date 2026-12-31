@@ -48,7 +48,8 @@ function findCheckout(dir) {
 
 /** The files the bin names by a literal relative specifier, resolved from its folder; null when the
  *  bin itself is missing, or when it computes an \`import()\` or \`require()\` path, since the files
- *  that names cannot be checked (issue #303). */
+ *  that names cannot be checked (issue #303). Only code is read: the same words in a comment or a
+ *  literal name no file (issue #357). */
 function relativeImports(target) {
 	let text
 	try {
@@ -56,12 +57,89 @@ function relativeImports(target) {
 	} catch {
 		return null
 	}
-	if (/\\b(?:import|require)\\s*\\(\\s*(?![\\s'"])/.test(text)) return null
+	const tokens = tokenize(text)
 	const found = []
-	for (const m of text.matchAll(/\\b(?:from|import|require)\\s*\\(?\\s*['"](\\.\\.?\\/[^'"]+)['"]/g)) {
-		found.push(path.resolve(path.dirname(target), m[1]))
+	const add = (literal) => {
+		const specifier = literal.slice(1, -1)
+		if (/^\\.\\.?\\//.test(specifier)) found.push(path.resolve(path.dirname(target), specifier))
+	}
+	for (let i = 0; i < tokens.length; i++) {
+		const word = tokens[i]
+		if (word !== 'from' && word !== 'import' && word !== 'require') continue
+		const next = tokens[i + 1]
+		if (word !== 'from' && next === '(') {
+			const argument = tokens[i + 2]
+			if (!isString(argument) || (tokens[i + 3] !== ')' && tokens[i + 3] !== ',')) return null
+			add(argument)
+		} else if (word !== 'require' && isString(next)) {
+			add(next)
+		}
 	}
 	return found
+}
+
+function isString(token) {
+	return token !== undefined && (token[0] === "'" || token[0] === '"')
+}
+
+/** JavaScript source as its tokens, without whitespace and comments. A string keeps its quotes, a
+ *  template literal's text and a regular expression become one opaque token each, and the code in a
+ *  template's \`\${}\` is read as code. Not a parser: it reads just enough to know where each comment
+ *  and literal ends, with no dependency. */
+function tokenize(text) {
+	const code = /(\\s+|\\/\\/.*|\\/\\*[\\s\\S]*?(?:\\*\\/|$))|('(?:\\\\[\\s\\S]|[^'\\\\\\n\\r])*'|"(?:\\\\[\\s\\S]|[^"\\\\\\n\\r])*"|\\.\\.\\.|\\+\\+|--|[$\\p{ID_Continue}\\u200c\\u200d]+|[\\s\\S])/uy
+	const template = /(?:\\\\[\\s\\S]|\\$(?!\\{)|[^\`\\\\$])*(\`|\\$\\{)?/y
+	const regex = /\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\\\n\\r])*\\]|[^\\/\\\\\\[\\n\\r])+\\//y
+	const tokens = []
+	// What each open bracket was: a template's substitution, a statement head's parenthesis, or other.
+	const open = []
+	let regexAllowed = true
+	let at = text.startsWith('#!') ? /^.*/.exec(text)[0].length : 0
+	const readTemplate = () => {
+		template.lastIndex = at
+		const end = template.exec(text)[1]
+		at = template.lastIndex
+		if (end === '\${') open.push('template')
+		tokens.push('\`')
+		regexAllowed = end === '\${'
+	}
+	while (at < text.length) {
+		code.lastIndex = at
+		const [all, skipped, token] = code.exec(text)
+		if (skipped !== undefined) {
+			at += all.length
+			continue
+		}
+		if (token === '/' && regexAllowed) {
+			regex.lastIndex = at
+			if (regex.test(text)) {
+				at = regex.lastIndex
+				tokens.push('/')
+				regexAllowed = false
+				continue
+			}
+		}
+		at += token.length
+		if (token === '\`') {
+			readTemplate()
+			continue
+		}
+		if (token === '}' && open.pop() === 'template') {
+			readTemplate()
+			continue
+		}
+		const previous = tokens.at(-1)
+		tokens.push(token)
+		// A \`/\` starts a regular expression unless it follows a value, where it divides.
+		regexAllowed = !/^(?:['"\\]]|\\+\\+|--)|^[$\\p{ID_Continue}]/u.test(token)
+		if (tokens.at(-2) !== '.' && /^(?:await|case|delete|do|else|in|instanceof|new|of|return|throw|typeof|void|yield)$/.test(token)) {
+			regexAllowed = true
+		}
+		if (token === '{') open.push('brace')
+		else if (token === '(') open.push(/^(?:if|while|for|with)$/.test(previous) ? 'head' : 'paren')
+		else if (token === ')') regexAllowed = open.pop() === 'head'
+	}
+	return tokens
 }
 
 function isFile(file) {
