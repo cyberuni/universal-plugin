@@ -1252,6 +1252,20 @@ Feature: plugin build — derive per-vendor manifests
     Then it runs "npx -y demo-pkg@1.2.0 a"
     And the checkout's bin is not run
 
+  Scenario Outline: the forwarder reads no import or require in a comment or a literal
+    Given a checkout of "demo-pkg" whose bin is one complete file that has <text>
+    When I run "node skills/demo/scripts/demo.mjs a"
+    Then the checkout's bin receives the arguments "a"
+    And npx is not run
+
+    Examples:
+      | text                                             |
+      | "import('./types')" in a comment                 |
+      | "require('./config')" in a string                |
+      | the comment "// plugins are loaded with require(id)" |
+      | "require(id)" in a template literal              |
+      | "require(" in a regular expression               |
+
   Scenario: a copied forwarder runs the pinned package through npx
     Given the forwarder copied into a folder with no matching package.json above it
     When I run "node <copy>/demo.mjs a b"

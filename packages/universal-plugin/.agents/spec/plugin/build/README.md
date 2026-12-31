@@ -720,6 +720,7 @@ Grouped by use case; 1:1 with [`build.feature`](./build.feature).
 | run: installed copy | stale mtimes in a copy with no `.git` above it | `the forwarder does not warn in an installed copy` |
 | run: unknown output | the bin imports nothing outside its folder | `the forwarder does not warn when it cannot tell the build output` |
 | run: unbuilt | a git-sourced install: the bin imports build output that is not there | `an unbuilt checkout runs the pinned package through npx` |
+| run: text | a complete bin with `import` or `require` in a comment or a literal | `the forwarder reads no import or require in a comment or a literal` |
 | run: copied | the script copied out of any checkout | `a copied forwarder runs the pinned package through npx` |
 | run: other package | a pinned forwarder outside that package's checkout | `a forwarder for another package runs its pinned version through npx` |
 

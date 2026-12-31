@@ -56,6 +56,10 @@ written. The choice has to be made in code.
      the missing part in every layout seen: repobuddy's `bin/buddy.js` imports `../esm/bin.js`,
      buddy-agent-harness's bin imports `dist/cli.mjs`, and a bin that points into the output itself
      is simply missing. The check reads one file and names no build folder.
+   - **Only code counts** ([issue #357](https://github.com/cyberuni/universal-plugin/issues/357)). The
+     script reads the bin as tokens, so `import` or `require` in a comment, a string, a template
+     literal's text or a regular expression names no file and computes no path. It uses a small
+     scanner of its own, not a parser, because the script imports only Node built-ins.
    - **A computed import path** ([issue #303](https://github.com/cyberuni/universal-plugin/issues/303)).
      A bin with an `import()` or `require()` whose argument is not a string literal, such as
      ``import(`../${out}/cli.js`)`` or `import(file)`, names no file to check, so a git install and a
