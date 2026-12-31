@@ -7,35 +7,120 @@ export interface Pin {
 	runner: 'npx' | 'upx'
 }
 
-/** The words that mean "fetch and run this package". Stated once: the skill-prose matcher below and
+/** The words that mean "fetch and run this package". Stated once: the skill-prose reader below and
  *  the argv matcher used for `mcpServers` invocations must agree on what a runner is. */
 const RUNNERS = 'npx|upx'
-/** The `-y` spelling is the one ad-hoc regexes miss, so it lives here with `--yes` rather than in
- *  each caller. */
-const RUNNER_FLAG = '--yes|-y'
 /** Characters a package specifier may carry, scope included. */
 const PACKAGE_CHARS = '@a-z0-9/._-'
 
-const PIN_PATTERN = new RegExp(`(${RUNNERS})\\s+(?:(?:${RUNNER_FLAG})\\s+)?([${PACKAGE_CHARS}]+)@(\\S+)`, 'g')
+/** Runner options that take no value: npm's boolean configs and their short forms, as `npx` itself
+ *  reads them (`npm/bin/npx-cli.js`), plus `upx --local-only`. Every `--no-<name>` is one too.
+ *  Any other option written without `=` takes the next word as its value, which is also how `npx`
+ *  reads it — so an option this list does not know never has its value mistaken for the package. */
+const SWITCHES = new Set(
+	[
+		'a all allow-same-version allow-scripts-pending allow-scripts-pin audit bin-links browser bypass-2fa color',
+		'commit-hooks dangerously-allow-all-scripts description dev diff-ignore-all-space diff-name-only',
+		'diff-no-prefix diff-text dry-run engine-strict expect-results f force foreground-scripts',
+		'format-package-lock fund g git-tag-version global global-style h help if-present ignore-scripts',
+		'include-attestations include-staged include-workspace-root init-private install-links json l',
+		'legacy-bundling legacy-peer-deps link long offline omit-lockfile-registry-resolved optional',
+		'package-lock package-lock-only parseable prefer-dedupe prefer-offline prefer-online production',
+		'progress provenance read-only rebuild-bundle save save-bundle save-dev save-exact save-optional',
+		'save-peer save-prod shrinkwrap sign-git-commit sign-git-tag strict-allow-scripts strict-peer-deps',
+		'strict-ssl timing unicode update-notifier usage v version versions workspaces workspaces-update y yes',
+		// Short forms, and the shorthands npm expands to a whole `--option=value`.
+		'? B D E H O P S d dd ddd desc enjoy-by iwr local local-only n porcelain q quiet readonly s silent verbose ws',
+	]
+		.join(' ')
+		.split(' '),
+)
+/** With one of these, the words after the options are the command to run, not a package to fetch: the
+ *  package, when there is one, is the option's value. */
+const COMMAND_OPTIONS = new Set(['package', 'p', 'call', 'c'])
+
+/** The index of the package specifier among a runner's arguments: the first word that is neither an
+ *  option nor an option's value. Null when the arguments name no package that way. */
+function specifierIndex(args: readonly unknown[]): number | null {
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i]
+		if (typeof arg !== 'string') continue
+		if (arg === '--') return i + 1 < args.length ? i + 1 : null
+		if (!arg.startsWith('-')) return i
+		const name = arg.replace(/^-+/, '').split('=')[0]!
+		if (COMMAND_OPTIONS.has(name)) return null
+		if (arg.includes('=') || SWITCHES.has(name) || name.startsWith('no-')) continue
+		const next = args[i + 1]
+		// As `npx` does, an option it does not know leaves a following option alone.
+		if (typeof next === 'string' && !next.startsWith('-')) i++
+	}
+	return null
+}
+
+/** One shell word of skill prose. Quotes, `<placeholders>` and `$(…)` keep their spaces inside the
+ *  word, so an option's value stays one word. */
+const WORD = /(?:"[^"\n]*"|'[^'\n]*'|<[^<>\n]*>|\$\([^()\n]*\)|[^\s"'`<])+/y
+const GAP = /(?:\s|\\\r?\n)+/y
+const RUNNER_IN_TEXT = new RegExp(`(${RUNNERS})(?=\\s)`, 'g')
+const PINNED_WORD = new RegExp(`^([${PACKAGE_CHARS}]+)@(\\S)`)
 const RUNNER_WORD = new RegExp(`^(?:${RUNNERS})$`)
-const RUNNER_FLAG_ARG = new RegExp(`^(?:${RUNNER_FLAG})$`)
 const PACKAGE_TOKEN = new RegExp(`^[${PACKAGE_CHARS}]+$`)
 
-/** Strips a trailing backtick, quote, or paren that isn't part of the version token. */
-function stripTrailing(raw: string): string {
-	return raw.replace(/[`'")]+$/, '')
+/** A pin and where it sits in the text it was read from. */
+export interface LocatedPin extends Omit<Pin, 'file'> {
+	/** Offset of the runner word. */
+	runnerAt: number
+	/** The span a re-pin replaces: the version, up to a space, backtick, quote, or paren. */
+	versionStart: number
+	versionEnd: number
+}
+
+function matchAt(pattern: RegExp, text: string, at: number): string | undefined {
+	pattern.lastIndex = at
+	return pattern.exec(text)?.[0]
+}
+
+/** Every pinned runner call in `text`, with its position. The one reader of skill prose: detection
+ *  and rewriting both go through it, so they cannot disagree on what a pin is. */
+export function locatePins(text: string): LocatedPin[] {
+	const pins: LocatedPin[] = []
+	for (const match of text.matchAll(RUNNER_IN_TEXT)) {
+		const words: { text: string; at: number }[] = []
+		let at = match.index + match[0].length
+		for (;;) {
+			const gap = matchAt(GAP, text, at)
+			const word = gap === undefined ? undefined : matchAt(WORD, text, at + gap.length)
+			if (gap === undefined || word === undefined) break
+			words.push({ text: word, at: at + gap.length })
+			at += gap.length + word.length
+			// Stop once the specifier is in hand; the rest belongs to the package's own CLI.
+			if (specifierIndex(words.map((w) => w.text)) !== null) break
+		}
+		const index = specifierIndex(words.map((w) => w.text))
+		const specifier = index === null ? undefined : words[index]
+		if (!specifier) continue
+		// The version is read from the text, not the word: a placeholder or a trailing quote ends a
+		// word differently than it ends a version.
+		const found = PINNED_WORD.exec(text.slice(specifier.at, specifier.at + specifier.text.length + 1))
+		if (!found) continue
+		const pkg = found[1]!
+		const versionStart = specifier.at + pkg.length + 1
+		const current = /\S*/.exec(text.slice(versionStart))![0]
+		const version = /^[^\s`'")]*/.exec(current)![0]
+		pins.push({
+			pkg,
+			current: current.replace(/[`'")]+$/, ''),
+			runner: match[1] as Pin['runner'],
+			runnerAt: match.index,
+			versionStart,
+			versionEnd: versionStart + version.length,
+		})
+	}
+	return pins
 }
 
 export function extractPins(text: string): Pin[] {
-	const pins: Pin[] = []
-	for (const match of text.matchAll(PIN_PATTERN)) {
-		const runner = match[1]
-		const pkg = match[2]
-		const current = match[3]
-		if (!runner || !pkg || !current) continue
-		pins.push({ pkg, current: stripTrailing(current), file: '', runner: runner as 'npx' | 'upx' })
-	}
-	return pins
+	return locatePins(text).map(({ pkg, current, runner }) => ({ pkg, current, file: '', runner }))
 }
 
 /** True when `command` invokes a package runner, and so carries a package specifier in its argv. */
@@ -59,20 +144,18 @@ export interface PinnedArgs {
 }
 
 /** Rewrites the package specifier in a runner's argv to `<pkg>@<version>`. The specifier is the
- *  first argument that is not a runner flag. Returns null when the argv carries none. Every other
- *  argument is carried through exactly as authored — this rewrites one slot, not the argv. */
+ *  first argument that is neither a runner option nor an option's value. Returns null when the argv
+ *  carries none. Every other argument is carried through exactly as authored — this rewrites one
+ *  slot, not the argv. */
 export function pinRunnerArgs(args: readonly unknown[], version: string): PinnedArgs | null {
-	for (let i = 0; i < args.length; i++) {
-		const arg = args[i]
-		if (typeof arg !== 'string') continue
-		if (RUNNER_FLAG_ARG.test(arg)) continue
-		if (!PACKAGE_TOKEN.test(arg)) return null
-		const { pkg, version: previous } = splitSpecifier(arg)
-		const next = [...args]
-		next[i] = `${pkg}@${version}`
-		return previous === undefined ? { args: next, pkg } : { args: next, pkg, previous }
-	}
-	return null
+	const index = specifierIndex(args)
+	if (index === null) return null
+	const arg = args[index]
+	if (typeof arg !== 'string' || !PACKAGE_TOKEN.test(arg)) return null
+	const { pkg, version: previous } = splitSpecifier(arg)
+	const next = [...args]
+	next[index] = `${pkg}@${version}`
+	return previous === undefined ? { args: next, pkg } : { args: next, pkg, previous }
 }
 
 /** The canonical opt-in marker on an `mcpServers` entry: "this package is the plugin's own, stamp

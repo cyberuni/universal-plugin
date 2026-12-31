@@ -139,6 +139,11 @@ One call writes all of these, and a failing guard writes none.
   moves to the new version, other pnpm-workspace member CLIs move to their workspace `package.json`
   versions, and external packages are untouched. A skill marked `metadata.pin-exempt: true` is
   excluded entirely.
+- **What a pin is.** The package is the first word after the runner that is neither an option nor an
+  option's value, so `--prefix=<dir>`, `--prefix <dir>` and the like may stand before it, in skill
+  text and in `mcpServers` args alike. An option written without `=` takes the next word unless it is
+  one of npm's boolean options, as `npx` itself reads it. With `--package`, `-p`, `--call` or `-c`,
+  the words after the options are a command, so there is no pin. Only the version is rewritten.
 - **`.plugin/pins.json`**, the key-sorted map of own and workspace pins.
 - **Compiled skill scripts.** Each file under the skills directory that carries a compiled-script
   header has the header's `version` rewritten to the new one, and nothing else in the file. A header
@@ -188,8 +193,8 @@ missed sync fails the release PR rather than the published package.
 - **Compared against it:** the canonical `plugin.json` (a manifest with no `version` under a
   versioned package drifts); each declared vendor's derived manifest that exists and carries a
   `version`; this plugin's entry in each catalog the repository carries; and every skill file under
-  the manifest's skills path pinning the package (`npx`/`upx <package>@<version>`, either `-y` or
-  `--yes`); and each `mcpServers` entry marked `pinToPluginVersion` (kind `mcp-pin`). Pins are read
+  the manifest's skills path pinning the package (`npx`/`upx <package>@<version>`, with any runner
+  options before the package); and each `mcpServers` entry marked `pinToPluginVersion` (kind `mcp-pin`). Pins are read
   with the stamper's reader and skip what it skips: a pin-exempt skill, and a pin that is not a
   version (`<version>`, `latest`, a range). A compiled skill script
   ([ADR-0019](../../design/decisions/0019-build-compiles-skill-scripts.md)) is compared by the version
@@ -414,12 +419,14 @@ Grouped by concern; 1:1 with [`version.feature`](./version.feature).
 | markdown and scripts | pins in `SKILL.md` and `scripts/run.mjs` | `skill pins are stamped in Markdown and in scripts` |
 | other text | pins in `json`/`yaml`/`txt` | `skill pins are stamped in json, yaml and txt files` |
 | workspace | a workspace CLI and an external one | `a workspace CLI pins to its workspace version and an external package is untouched` |
+| runner options | `--prefix` before the package | `a skill pin behind a runner option is stamped` |
 | pin-exempt | `metadata.pin-exempt: true` | `a pin-exempt skill is excluded entirely` |
 | pins map | own and workspace pins | `.plugin/pins.json maps the pins, key-sorted` |
 | no pins | nothing pinned, no map yet | `no pins map is written when there is nothing to map` |
 | existing map | map exists, now empty | `an existing pins map is kept current` |
 | map format | `.editorconfig` sets 2 spaces | `the pins map takes the repository's JSON format` |
 | inline mcp | marked entry in `plugin.json` | `a marked inline mcpServers entry is stamped and keeps its marker` |
+| mcp options | `--prefix` before the package in `args` | `a marked entry with a runner option before the package is stamped` |
 | mcp file | marked entry in `./mcp.json` | `a marked entry in an authored mcp file is stamped and keeps its marker` |
 | mcp untouched | file with nothing to move | `an mcp file with nothing to move is left unwritten` |
 | mcp warn | marked entry, command not a runner | `a marked entry that cannot be stamped warns and does not fail` |

@@ -439,3 +439,35 @@ test('the stamp moves a compiled script to the new version, leaving it current f
 	const dry = JSON.parse(cli('plugin', 'build', '--dry-run', '--format', 'json').stdout)
 	expect(dry.scripts[0].status).toBe('unchanged')
 })
+
+// ── Runner options before the package (#358) ──
+
+for (const option of ['--prefix=/tmp/x', '--prefix /tmp/x']) {
+	const seed = () => {
+		seedManifest()
+		writeJson('package.json', { name: 'demo-cli', version: '1.2.3' })
+		// `plugin bundle` resolves a pin from the workspace packages.
+		writeJson('packages/demo-cli/package.json', { name: 'demo-cli', version: '1.2.3' })
+		const skill = path.join(root, 'skills/use/SKILL.md')
+		fs.mkdirSync(path.dirname(skill), { recursive: true })
+		fs.writeFileSync(skill, `npx --yes ${option} demo-cli@0.14.0 go\n`)
+	}
+	const cli = (...args: string[]) =>
+		spawnSync('node', [bin, ...args, '--root', root], {
+			encoding: 'utf8',
+			env: { ...process.env, NODE_NO_WARNINGS: '1' },
+		})
+
+	test(`plugin bundle records a pin behind ${option} in the pins file`, () => {
+		seed()
+		expect(cli('plugin', 'bundle').status).toBe(0)
+		expect(Object.keys(readJson('.plugin/pins.json'))).toEqual(['demo-cli'])
+	})
+
+	test(`check-version names a skill whose pin behind ${option} is outdated`, () => {
+		seed()
+		const r = cli('publish', 'check-version')
+		expect(r.status).not.toBe(0)
+		expect(r.stdout + r.stderr).toContain('skills/use/SKILL.md')
+	})
+}
