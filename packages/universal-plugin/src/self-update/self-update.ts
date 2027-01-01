@@ -1,3 +1,4 @@
+import { locatePins } from '../pin/pin.js'
 import type { StateFile } from '../state/state.js'
 
 export interface SelfUpdateFs {
@@ -12,20 +13,29 @@ export interface SelfUpdateResult {
 	updatedCount: number
 }
 
+/** Moves every `npx universal-plugin@<major>.x.y` pin to `toVersion`, whatever options stand before the
+ *  package. Other majors stay, and so does everything but the version. */
+function repin(content: string, major: string, toVersion: string): string {
+	const sameMajor = new RegExp(`^${major}\\.[0-9]+\\.[0-9]+`)
+	let updated = content
+	// Last pin first, so the offsets of the earlier ones stay true.
+	for (const { runner, pkg, versionStart } of locatePins(content).reverse()) {
+		if (runner !== 'npx' || pkg !== 'universal-plugin') continue
+		const version = sameMajor.exec(content.slice(versionStart))?.[0]
+		if (version === undefined) continue
+		updated = updated.slice(0, versionStart) + toVersion + updated.slice(versionStart + version.length)
+	}
+	return updated
+}
+
 export function runSelfUpdate(opts: { toVersion: string; fs: SelfUpdateFs }): SelfUpdateResult {
 	const { toVersion, fs } = opts
 	const [major] = toVersion.split('.')
 	if (!major || !/^\d+$/.test(major)) throw new Error(`Invalid version format: ${toVersion}`)
-	// Matches `npx universal-plugin@<same-major>.<any>.<any>` — does not match other majors
-	const pattern = new RegExp(`(npx universal-plugin@)${major}\\.[0-9]+\\.[0-9]+`, 'g')
-
 	let updatedCount = 0
 	for (const filePath of fs.globHookFiles()) {
 		const content = fs.readFile(filePath)
-		pattern.lastIndex = 0
-		if (!pattern.test(content)) continue
-		pattern.lastIndex = 0
-		const updated = content.replace(pattern, `$1${toVersion}`)
+		const updated = repin(content, major, toVersion)
 		if (updated !== content) {
 			fs.writeFile(filePath, updated)
 			updatedCount++

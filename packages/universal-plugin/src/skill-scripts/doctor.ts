@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
+import { locateRunnerCalls } from '../pin/pin.js'
 import { runCli as runUniversalPlugin } from './cli-runner.js'
 
 const UP_NAMESPACE = 'org.cyberuni.universal-plugin'
@@ -506,9 +507,23 @@ function ownPackageRunnerFindings(): [string, string, string, string][] {
 	const bin = bins.find((b) => b === unscoped) ?? bins[0] ?? unscoped
 	const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 	const words = '((?:[ \\t]+[a-z][\\w-]*)*)'
+	const own = `${literal(name)}(?:@[^\\s\`'")]+)?(?![\\w./@-])${words}`
+	// What follows a runner call's options when the call fetches the own package.
+	const ownSpecifier = new RegExp(own, 'y')
 	const runners = [
-		new RegExp(`\\b(?:npx|upx)\\s+(?:-{1,2}[\\w-]+\\s+)*${literal(name)}(?:@[^\\s\`'")]+)?(?![\\w./@-])${words}`, 'g'),
+		// `-p` names the package as an option's value, so the call reader sees no package there.
+		new RegExp(`\\bnpx\\s+(?:-{1,2}[\\w-]+\\s+)*(?:-p|--package)\\s+${own}`, 'g'),
 		...bins.map((b) => new RegExp(`\\bpnpm\\s+exec\\s+${literal(b)}(?![\\w./@-])${words}`, 'g')),
+	]
+	/** The words after the own package, one entry for each call on `line` that runs it. */
+	const commandsAfterOwnPackage = (line: string) => [
+		...runners.flatMap((runner) => [...line.matchAll(runner)].map((match) => match[1])),
+		...locateRunnerCalls(line).flatMap(({ runnerAt, specifierAt }) => {
+			if (/\w/.test(line[runnerAt - 1] ?? '')) return []
+			ownSpecifier.lastIndex = specifierAt
+			const match = ownSpecifier.exec(line)
+			return match ? [match[1]] : []
+		}),
 	]
 	const forwarders = declaredForwarders(name, bins)
 
@@ -530,12 +545,10 @@ function ownPackageRunnerFindings(): [string, string, string, string][] {
 					return
 				}
 				if (fence !== null && CONFIG_FENCES.has(fence)) return
-				for (const runner of runners) {
-					for (const match of text.matchAll(runner)) {
-						// A package named with no command after it is a mention in prose, not a run.
-						if ((match[1] ?? '').trim() === '') continue
-						lines.push(i + 1)
-					}
+				for (const command of commandsAfterOwnPackage(text)) {
+					// A package named with no command after it is a mention in prose, not a run.
+					if ((command ?? '').trim() === '') continue
+					lines.push(i + 1)
 				}
 			})
 		if (lines.length === 0) continue

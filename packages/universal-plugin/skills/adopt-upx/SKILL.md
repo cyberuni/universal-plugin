@@ -63,6 +63,9 @@ Left alone (never rewritten):
 - **Dist-tags** — `npx pkg@next`, `npx pkg@latest` (not a range `upx` can match against an
   installed version; these already go straight to `npx` inside `upx` itself on a miss)
 - **Already-`upx` references** — nothing to do
+- **Calls with an option `upx` does not have** — `npx --prefix <dir> pkg@1.2.3` stays on `npx`,
+  since `upx` would reject it. The script names the file, line and option of each. `-y` and `--yes`
+  are kept. Runner options may otherwise stand before the package.
 - **Any skill marked `pin-exempt: true`** in its frontmatter — its version strings are
   documentation/illustration, not real invocations. This mirrors how `plugin version` treats
   pin-exempt skills; `upgrade-plugin` is a live example.
@@ -100,8 +103,8 @@ node "<this skill's dir>/scripts/rewrite-upx.mjs" --all --dry-run
 ```
 
 The script reports, per file, how many references it rewrote and which skills it skipped as
-pin-exempt, plus a final tally. It is **idempotent** — re-running over already-rewritten files is
-a no-op (there's no `npx` left to match), so it's safe to run again after adding new skills.
+pin-exempt, each call it left because of an option, plus a final tally. It is **idempotent** — re-running over already-rewritten files is
+a no-op (no call it can rewrite is left), so it's safe to run again after adding new skills.
 
 ## Tradeoff — say this out loud to the user
 

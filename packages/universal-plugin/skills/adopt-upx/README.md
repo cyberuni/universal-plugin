@@ -21,6 +21,7 @@ cached).
    - every skill in the project (`--all`)
 3. Leaves non-semver placeholders (`@<version>`), dist-tags (`@next`), already-`upx` references,
    and any `pin-exempt: true` skill untouched.
+   A call with an option `upx` does not have, such as `--prefix`, stays too, and is named in the output.
 4. Reports a per-file rewrite count and a final tally. Safe to re-run (idempotent).
 
 ## Mechanism
