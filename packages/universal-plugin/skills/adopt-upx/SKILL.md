@@ -37,13 +37,14 @@ removal of the other package takes the command away again.
 | `@cyberuni/upx` | Nothing |
 | none of them | `npm i -g @cyberuni/upx` |
 
-Verify that the `upx` bin is on PATH:
+Verify that the `upx` bin is on PATH. Run this in a command of its own, and read its result before
+you run the rewrite script:
 
 ```bash
 upx --help
 ```
 
-If `upx` isn't found after install, stop before rewriting anything and tell the user to fix PATH; do
+If `upx` isn't found, stop before rewriting anything. After an install, tell the user to fix PATH; do
 not edit their shell config yourself.
 
 ## Rewrite rule
