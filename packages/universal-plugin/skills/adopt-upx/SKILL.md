@@ -79,7 +79,7 @@ Take the scope the request names. When it names none, ask which of these applies
 |---|---|
 | **A specific skill** | Pass its path: `skills/my-skill` (dir) or `skills/my-skill/SKILL.md` |
 | **A named set** | Pass multiple paths and/or a glob: `skills/a skills/b "skills/foo-*"` |
-| **All skills in the project** | Pass `--all` — walks the whole project for every `SKILL.md`, skipping `node_modules`, `.git`, `dist`, `build`, `.turbo` |
+| **All skills in the project** | Pass `--all`: every source `SKILL.md` under the current folder |
 
 ## Run the rewrite
 
@@ -97,13 +97,10 @@ node "<this skill's dir>/scripts/rewrite-upx.mjs" skills/my-skill skills/other-s
 node "<this skill's dir>/scripts/rewrite-upx.mjs" --all
 ```
 
-`--all` also skips a skill whose own folder is named `build` or `dist`, and its output does not say
-so. Whenever the scope is every skill, also list the ones it misses, and pass each path printed to
-the script, with `--dry-run` when previewing:
-
-```bash
-git ls-files --cached --others --exclude-standard '*skills/build/SKILL.md' '*skills/dist/SKILL.md'
-```
+In a git repository, `--all` and a parent folder such as `skills` find the tracked files and the new
+ones that are not ignored. Without git, they skip `node_modules`, `.git`, `dist`, `build`, and
+`.turbo` by name. A skill folder or `SKILL.md` you name is always read. For each `skip` line the
+script prints, tell the user the path.
 
 When the user asks for a preview, add `--dry-run`, which writes nothing:
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Compiled by `universal-plugin plugin build` from src/skill-scripts/rewrite-upx.ts. Edit the source, not this file.
 globalThis.__SKILL_SCRIPT__ = {"package":"universal-plugin","bin":"universal-plugin","version":"0.28.0","entry":"skills/adopt-upx/scripts/rewrite-upx.mjs","commands":{}};
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 // src/pin/pin.ts
 /** The words that mean "fetch and run this package". Stated once: the skill-prose reader below and
 *  the argv matcher used for `mcpServers` invocations must agree on what a runner is. */
@@ -117,6 +118,7 @@ function locatePins(text) {
 	return pins;
 }
 // src/skill-scripts/rewrite-upx.ts
+/** Folders skipped by name where there is no git ignore list to read. */
 const SKIP_DIRS = /* @__PURE__ */ new Set([
 	"node_modules",
 	".git",
@@ -165,26 +167,77 @@ function rewriteContent(content) {
 		left
 	};
 }
-function findSkillFiles(root) {
-	const out = [];
-	const st = statSync(root, { throwIfNoEntry: false });
-	if (!st) return out;
-	if (st.isFile()) {
-		if (root.endsWith("SKILL.md")) out.push(root);
-		return out;
+function git(cwd, args) {
+	return spawnSync("git", args, {
+		cwd,
+		encoding: "utf8",
+		maxBuffer: Number.POSITIVE_INFINITY
+	});
+}
+function listGitPaths(dir) {
+	const { status, stdout } = git(dir, [
+		"ls-files",
+		"-z",
+		"--cached",
+		"--others",
+		"--exclude-standard"
+	]);
+	if (status !== 0) return void 0;
+	return [...new Set(stdout.split("\0").filter(Boolean))].sort();
+}
+function findInRepository(root, paths) {
+	const found = [];
+	const nested = [];
+	for (const path of paths) {
+		const full = join(root, path);
+		if (basename(path) === "SKILL.md") {
+			if (statSync(full, { throwIfNoEntry: false })?.isFile()) found.push(full);
+		} else if (existsSync(join(full, ".git")) && resolve(full) !== resolve(root)) nested.push(...findSkillFiles(full));
 	}
-	if (st.isDirectory()) {
-		const direct = join(root, "SKILL.md");
-		if (statSync(direct, { throwIfNoEntry: false })?.isFile()) {
-			out.push(direct);
-			return out;
-		}
-		for (const entry of readdirSync(root, { withFileTypes: true })) if (entry.isDirectory()) {
-			if (SKIP_DIRS.has(entry.name)) continue;
-			out.push(...findSkillFiles(join(root, entry.name)));
-		}
+	const skillDirs = new Set(found.map((file) => dirname(file)));
+	const isInsideSkill = (file) => {
+		for (let dir = dirname(dirname(file)); dir !== dirname(dir); dir = dirname(dir)) if (skillDirs.has(dir)) return true;
+		return false;
+	};
+	return [...found.filter((file) => !isInsideSkill(file)), ...nested];
+}
+function readEntries(dir) {
+	try {
+		return readdirSync(dir, { withFileTypes: true });
+	} catch {
+		return [];
+	}
+}
+function holdsSkillFile(dir) {
+	return readEntries(dir).some((entry) => entry.isDirectory() ? holdsSkillFile(join(dir, entry.name)) : entry.name === "SKILL.md");
+}
+function walkSkillFiles(root) {
+	const direct = join(root, "SKILL.md");
+	if (statSync(direct, { throwIfNoEntry: false })?.isFile()) return [direct];
+	const out = [];
+	for (const entry of readdirSync(root, { withFileTypes: true })) {
+		if (!entry.isDirectory()) continue;
+		const dir = join(root, entry.name);
+		if (!SKIP_DIRS.has(entry.name)) out.push(...walkSkillFiles(dir));
+		else if (holdsSkillFile(dir)) console.log(`skip (folder name, no git): ${dir}`);
 	}
 	return out;
+}
+function findSkillFiles(root) {
+	const st = statSync(root, { throwIfNoEntry: false });
+	if (st?.isFile()) return root.endsWith("SKILL.md") ? [root] : [];
+	if (!st?.isDirectory()) return [];
+	const direct = join(root, "SKILL.md");
+	if (statSync(direct, { throwIfNoEntry: false })?.isFile()) return [direct];
+	const paths = listGitPaths(root);
+	if (!paths) return walkSkillFiles(root);
+	const files = findInRepository(root, paths.filter((path) => !path.split("/").includes("node_modules")));
+	if (files.length === 0 && git(root, [
+		"check-ignore",
+		"-q",
+		"."
+	]).status === 0) console.log(`skip (ignored by git): ${root}`);
+	return files;
 }
 function expandGlob(pattern) {
 	if (!pattern.includes("*")) return null;

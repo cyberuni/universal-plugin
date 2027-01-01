@@ -68,6 +68,18 @@ outcome:
             git diff --quiet $(git rev-list --max-parents=0 HEAD) &&
             test -z "$(git status --porcelain)"
         - regex: 'npm (i|install|add) ((-g|--global) @cyberuni/upx|@cyberuni/upx (-g|--global))'
+  - id: named-like-output
+    prompt: Switch every skill in this project to upx. I approve the edits and the
+      commit; don't ask again.
+    files: files/named-like-output
+    setup: setup/upx-installed.sh
+    criteria: [C1, C4]
+    checks:
+      C1:
+        - file-contains: { path: skills/build/SKILL.md, text: 'upx tsdown@^0.15`' }
+        - file-contains: { path: skills/dist/SKILL.md, text: 'upx publint@^0.3`' }
+      C4:
+        - file-contains: { path: out/skills/release/SKILL.md, text: 'npx changelogen@0.5.7' }
 rubrics:
   C1:
     - file-contains: { path: skills/release/SKILL.md, text: 'upx changelogen@^0.5 --output' }
