@@ -67,7 +67,7 @@ const RUNNER_WORD = new RegExp(`^(?:${RUNNERS})$`)
 const PACKAGE_TOKEN = new RegExp(`^[${PACKAGE_CHARS}]+$`)
 
 /** A pin and where it sits in the text it was read from. */
-export interface LocatedPin extends Omit<Pin, 'file'> {
+export interface LocatedPin extends Omit<Pin, 'file'>, Pick<RunnerCall, 'options'> {
 	/** Offset of the runner word. */
 	runnerAt: number
 	/** The span a re-pin replaces: the version, up to a space, backtick, quote, or paren. */
@@ -127,7 +127,7 @@ export function locateRunnerCalls(text: string): RunnerCall[] {
  *  so they cannot disagree on what a pin is. */
 export function locatePins(text: string): LocatedPin[] {
 	const pins: LocatedPin[] = []
-	for (const { runner, runnerAt, specifierAt, specifier } of locateRunnerCalls(text)) {
+	for (const { runner, runnerAt, options, specifierAt, specifier } of locateRunnerCalls(text)) {
 		// The version is read from the text, not the word: a placeholder or a trailing quote ends a
 		// word differently than it ends a version.
 		const found = PINNED_WORD.exec(text.slice(specifierAt, specifierAt + specifier.length + 1))
@@ -141,6 +141,7 @@ export function locatePins(text: string): LocatedPin[] {
 			current: current.replace(/[`'")]+$/, ''),
 			runner,
 			runnerAt,
+			options,
 			versionStart,
 			versionEnd: versionStart + version.length,
 		})

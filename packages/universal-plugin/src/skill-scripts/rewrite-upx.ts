@@ -14,6 +14,8 @@
 // loose. Left alone:
 //   - `@<placeholder>` (non-semver, e.g. `@<version>`) — not a real pin
 //   - dist-tags (e.g. `@next`, `@latest`) — upx can't range-match these, they go to npx anyway
+//   - a call with a runner option `upx` does not have, such as `--prefix`; the output names the file,
+//     line and option (`-y` and `--yes` are kept)
 //   - any occurrence already using `upx` — nothing to rewrite
 //   - any SKILL.md whose frontmatter declares `pin-exempt: true` — its versions are illustration
 //     (the same convention `plugin version` uses)
@@ -23,16 +25,15 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import { locatePins } from '../pin/pin.js'
+
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.turbo'])
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---/
 const PIN_EXEMPT_PATTERN = /(^|\n)\s*pin-exempt:\s*true\s*(\n|$)/
 
-// Matches `npx <pkg>@<version>` — mirrors the pattern `plugin version` uses for pin rewriting,
-// but only for the `npx` runner word (upx refs are already fast, nothing to do). The package
-// class includes `@` and `/` so a scoped package (`@acme/cli@1.2.3`) matches; greedy matching
-// backtracks to the LAST `@`, which separates the version.
-const NPX_REF_PATTERN = /\bnpx(\s+(?:--yes\s+|-y\s+)?)([@a-z0-9/._-]+)@([^\s`'")]+)/g
+/** The runner options `upx` takes the same way `npx` does. A call with any other stays on `npx`. */
+const UPX_OPTIONS = new Set(['-y', '--yes'])
 
 const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 
@@ -50,14 +51,28 @@ function caretRange(version: string) {
 	return major === '0' ? `^0.${minor}` : `^${major}`
 }
 
+// Calls are read with the reader `plugin version` uses, so the two agree on which word is the package.
 function rewriteContent(content: string) {
+	let next = content
 	let changed = 0
-	const next = content.replace(NPX_REF_PATTERN, (whole: string, ws: string, pkg: string, version: string) => {
-		if (!SEMVER_PATTERN.test(version)) return whole // placeholder or dist-tag — leave alone
+	const left: { line: number; options: string[] }[] = []
+	// Last call first, so the offsets of the earlier ones stay true.
+	for (const pin of locatePins(content).reverse()) {
+		const { runner, runnerAt, options, versionStart, versionEnd } = pin
+		if (runner !== 'npx' || /\w/.test(content[runnerAt - 1] ?? '')) continue
+		const version = content.slice(versionStart, versionEnd)
+		if (!SEMVER_PATTERN.test(version)) continue // placeholder or dist-tag — leave alone
+		const unsupported = options.filter((option) => !UPX_OPTIONS.has(option))
+		if (unsupported.length > 0) {
+			// An option's value is not an option, so only the names are reported.
+			const names = unsupported.filter((o) => o.startsWith('-')).map((o) => o.split('=')[0]!)
+			left.unshift({ line: content.slice(0, runnerAt).split('\n').length, options: names })
+			continue
+		}
 		changed++
-		return `upx${ws}${pkg}@${caretRange(version)}`
-	})
-	return { next, changed }
+		next = `${next.slice(0, runnerAt)}upx${next.slice(runnerAt + runner.length, versionStart)}${caretRange(version)}${next.slice(versionEnd)}`
+	}
+	return { next, changed, left }
 }
 
 function findSkillFiles(root: string): string[] {
@@ -147,6 +162,7 @@ function main() {
 
 	let touched = 0
 	let skippedExempt = 0
+	let leftCalls = 0
 	for (const file of files) {
 		const abs = resolve(file)
 		const content = readFileSync(abs, 'utf8')
@@ -155,14 +171,21 @@ function main() {
 			console.log(`skip (pin-exempt): ${file}`)
 			continue
 		}
-		const { next, changed } = rewriteContent(content)
+		const { next, changed, left } = rewriteContent(content)
+		for (const { line, options } of left) {
+			console.log(`left (upx has no ${options.join(', ')}): ${file}:${line}`)
+		}
+		leftCalls += left.length
 		if (changed === 0) continue
 		touched++
 		console.log(`${dryRun ? '[dry-run] ' : ''}rewrite (${changed}): ${file}`)
 		if (!dryRun) writeFileSync(abs, next, 'utf8')
 	}
 
-	console.log(`\n${touched} file(s) rewritten, ${skippedExempt} skipped (pin-exempt), ${files.length} scanned.`)
+	const leftNote = leftCalls > 0 ? `, ${leftCalls} call(s) left` : ''
+	console.log(
+		`\n${touched} file(s) rewritten, ${skippedExempt} skipped (pin-exempt), ${files.length} scanned${leftNote}.`,
+	)
 }
 
 main()
