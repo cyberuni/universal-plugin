@@ -73,4 +73,31 @@ describe('runSelfUpdate', () => {
 		expect(fs.savedState!.uniPluginUpdates['1']).toBeUndefined()
 		expect(fs.savedState!.uniPluginUpdates['2']).toBeDefined()
 	})
+
+	it.each(['', '--yes ', '--yes --prefix=/tmp/x ', '--yes --prefix /tmp/x '])(
+		'updates a same-major pin behind the options "%s" and leaves them as written',
+		(options) => {
+			const hook = (version: string) =>
+				`{"SessionStart":[{"command":"npx ${options}universal-plugin@${version} prepare claude-code"}]}`
+			const fs = makeFs({ '/hooks/claude.json': hook('1.2.3') })
+			expect(runSelfUpdate({ toVersion: '1.5.0', fs }).updatedCount).toBe(1)
+			expect(fs.written['/hooks/claude.json']).toBe(hook('1.5.0'))
+		},
+	)
+
+	it.each(['', '--yes ', '--yes --prefix=/tmp/x ', '--yes --prefix /tmp/x '])(
+		'leaves another major alone behind the options "%s"',
+		(options) => {
+			const fs = makeFs({ '/hooks/claude.json': `npx ${options}universal-plugin@2.0.0 prepare` })
+			expect(runSelfUpdate({ toVersion: '1.5.0', fs }).updatedCount).toBe(0)
+		},
+	)
+
+	it('updates every pin in a file, and only those of universal-plugin run through npx', () => {
+		const hook = (version: string) =>
+			`npx universal-plugin@${version} a && npx --yes universal-plugin@${version} b && npx other@1.2.3 && upx universal-plugin@1.2.3`
+		const fs = makeFs({ '/hooks/a.sh': hook('1.2.3') })
+		runSelfUpdate({ toVersion: '1.5.0', fs })
+		expect(fs.written['/hooks/a.sh']).toBe(hook('1.5.0'))
+	})
 })
