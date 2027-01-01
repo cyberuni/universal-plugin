@@ -69,8 +69,27 @@ function read(file: string) {
 	return fs.readFileSync(path.join(root, file), 'utf8')
 }
 
+// Keeps the machine's own ignore list, and any repository above the temp folder, out of the cases.
+function gitEnv() {
+	return {
+		...process.env,
+		GIT_CEILING_DIRECTORIES: path.dirname(root),
+		GIT_CONFIG_GLOBAL: os.devNull,
+		GIT_CONFIG_NOSYSTEM: '1',
+		XDG_CONFIG_HOME: root,
+	}
+}
+
+function git(cwd: string, ...args: string[]) {
+	expect(spawnSync('git', args, { cwd: path.join(root, cwd), env: gitEnv() }).status).toBe(0)
+}
+
 function run(...args: string[]) {
-	const result = spawnSync('node', [script, ...args], { cwd: root, encoding: 'utf8' })
+	return runIn('.', args)
+}
+
+function runIn(cwd: string, args: string[], env: NodeJS.ProcessEnv = gitEnv()) {
+	const result = spawnSync(process.execPath, [script, ...args], { cwd: path.join(root, cwd), env, encoding: 'utf8' })
 	expect(result.status).toBe(0)
 	return result.stdout
 }
@@ -95,13 +114,108 @@ test('rewrites only the skills named by paths and globs', () => {
 	])
 })
 
-test('--all rewrites every SKILL.md outside the skipped folders and no other file', () => {
+test('without git, --all skips folders by name and rewrites no other file', () => {
 	const skipped = ['node_modules', '.git', 'dist', 'build', '.turbo'].map((dir) => `${dir}/x/SKILL.md`)
 	for (const file of ['skills/a/SKILL.md', 'skills/a/README.md', ...skipped]) write(file, pinned)
 	expect(run('--all')).toContain('1 file(s) rewritten')
 	expect(read('skills/a/SKILL.md')).toBe('upx demo@^1')
 	for (const file of ['skills/a/README.md', ...skipped]) expect(read(file)).toBe(pinned)
 })
+
+test('without git, names each skipped folder that holds a SKILL.md', () => {
+	write('skills/build/SKILL.md', pinned)
+	write('dist/skills/x/SKILL.md', pinned)
+	write('.turbo/cache.txt', '')
+	const output = run('--all')
+	expect(output).toContain(`skip (folder name, no git): ${path.join('skills', 'build')}`)
+	expect(output).toContain('skip (folder name, no git): dist')
+	expect(output).not.toContain('.turbo')
+})
+
+test('with git missing from PATH, falls back to skipping by folder name', () => {
+	git('.', 'init', '-q')
+	write('skills/a/SKILL.md', pinned)
+	write('dist/x/SKILL.md', pinned)
+	const env = { ...gitEnv(), PATH: '', Path: '' }
+	expect(runIn('.', ['--all'], env)).toContain('skip (folder name, no git): dist')
+	expect(read('skills/a/SKILL.md')).toBe('upx demo@^1')
+	expect(read('dist/x/SKILL.md')).toBe(pinned)
+})
+
+const sources = [
+	'skills/build/SKILL.md',
+	'skills/dist/SKILL.md',
+	'skills/tracked/build/SKILL.md',
+	'skills/é x/SKILL.md',
+]
+const ignored = ['dist/skills/x/SKILL.md', 'out/skills/x/SKILL.md']
+
+function repository() {
+	git('.', 'init', '-q')
+	write('.gitignore', '/dist/\nout/\n')
+	for (const file of [...sources, ...ignored]) write(file, pinned)
+	git('.', 'add', 'skills/tracked')
+}
+
+test.each(['--all', '.'])('in a git repository, %s scans every source skill and no ignored one', (target) => {
+	repository()
+	expect(run(target)).toContain(`${sources.length} scanned`)
+	for (const file of sources) expect(read(file)).toBe('upx demo@^1')
+	for (const file of ignored) expect(read(file)).toBe(pinned)
+})
+
+test('in a git repository, a parent folder argument finds skills named build and dist', () => {
+	repository()
+	expect(run('skills')).toContain(`${sources.length} scanned`)
+})
+
+test('in a git repository, searches from a subfolder', () => {
+	repository()
+	expect(runIn('skills', ['--all'])).toContain(`${sources.length} scanned`)
+})
+
+test('scans no file that is deleted but still in the index', () => {
+	repository()
+	write('skills/gone/SKILL.md', pinned)
+	git('.', 'add', 'skills/gone')
+	fs.rmSync(path.join(root, 'skills/gone'), { recursive: true })
+	expect(run('--all')).toContain(`${sources.length} scanned`)
+})
+
+test('scans no SKILL.md below a skill folder', () => {
+	git('.', 'init', '-q')
+	write('skills/a/SKILL.md', pinned)
+	write('skills/a/evals/files/x/SKILL.md', pinned)
+	expect(run('--all')).toContain('1 scanned')
+	expect(read('skills/a/evals/files/x/SKILL.md')).toBe(pinned)
+})
+
+test('scans a nested repository by its own ignore list, and no node_modules', () => {
+	git('.', 'init', '-q')
+	write('lib/skills/build/SKILL.md', pinned)
+	write('lib/.gitignore', 'out/\n')
+	write('lib/out/SKILL.md', pinned)
+	write('node_modules/x/SKILL.md', pinned)
+	git('lib', 'init', '-q')
+	expect(run('--all')).toContain('1 scanned')
+	expect(read('lib/skills/build/SKILL.md')).toBe('upx demo@^1')
+})
+
+test('says that an ignored folder argument is not scanned', () => {
+	repository()
+	expect(run('out')).toContain('skip (ignored by git): out')
+	expect(read('out/skills/x/SKILL.md')).toBe(pinned)
+})
+
+test.each([['out/skills/x'], ['out/skills/x/SKILL.md'], ['out/skills/*']])(
+	'reads an ignored skill named by "%s", and a second run changes nothing',
+	(target) => {
+		repository()
+		run(target)
+		expect(read('out/skills/x/SKILL.md')).toBe('upx demo@^1')
+		expect(run(target)).toContain('0 file(s) rewritten')
+	},
+)
 
 test('--dry-run reports the rewrite and writes nothing', () => {
 	write('SKILL.md', pinned)

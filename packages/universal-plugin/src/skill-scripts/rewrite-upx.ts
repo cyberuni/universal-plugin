@@ -3,7 +3,7 @@
 // `upx <pkg>@^<major>` form. See ../SKILL.md for the full contract; this is the mechanism.
 //
 // Usage:
-//   node rewrite-upx.mjs --all                    # every SKILL.md under cwd
+//   node rewrite-upx.mjs --all                    # every source SKILL.md under cwd
 //   node rewrite-upx.mjs skills/my-skill           # one skill (dir or SKILL.md path)
 //   node rewrite-upx.mjs skills/a skills/b/SKILL.md skills/c-*   # a named set (paths + globs)
 //   node rewrite-upx.mjs --all --dry-run           # report only, write nothing
@@ -20,13 +20,20 @@
 //   - any SKILL.md whose frontmatter declares `pin-exempt: true` — its versions are illustration
 //     (the same convention `plugin version` uses)
 //
+// Which files a folder (or `--all`) holds: in a git repository, the tracked ones and the new ones that
+// are not ignored, whatever the folders are called. Without git, build output is skipped by folder name,
+// and each skipped folder that holds a SKILL.md is named. A skill folder or SKILL.md named directly is
+// always read.
+//
 // Idempotent: a second run finds no more `npx <pkg>@<semver>` occurrences to rewrite.
 
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { type Dirent, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
 
 import { locatePins } from '../pin/pin.js'
 
+/** Folders skipped by name where there is no git ignore list to read. */
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.turbo'])
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---/
@@ -75,28 +82,88 @@ function rewriteContent(content: string) {
 	return { next, changed, left }
 }
 
-function findSkillFiles(root: string): string[] {
-	const out: string[] = []
-	const st = statSync(root, { throwIfNoEntry: false })
-	if (!st) return out
-	if (st.isFile()) {
-		if (root.endsWith('SKILL.md')) out.push(root)
-		return out
+function git(cwd: string, args: string[]) {
+	return spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: Number.POSITIVE_INFINITY })
+}
+
+// The tracked and the new, not ignored, paths under `dir`, relative to it. `undefined` when git cannot
+// say: `dir` is not in a repository, or git is not installed.
+function listGitPaths(dir: string) {
+	const { status, stdout } = git(dir, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+	if (status !== 0) return undefined
+	return [...new Set(stdout.split('\0').filter(Boolean))].sort()
+}
+
+// A submodule or a nested repository is listed as one folder, so it is searched as its own repository.
+function findInRepository(root: string, paths: string[]) {
+	const found: string[] = []
+	const nested: string[] = []
+	for (const path of paths) {
+		const full = join(root, path)
+		if (basename(path) === 'SKILL.md') {
+			// A file deleted from disk is still listed until the deletion is staged.
+			if (statSync(full, { throwIfNoEntry: false })?.isFile()) found.push(full)
+		} else if (existsSync(join(full, '.git')) && resolve(full) !== resolve(root)) {
+			nested.push(...findSkillFiles(full))
+		}
 	}
-	if (st.isDirectory()) {
-		const direct = join(root, 'SKILL.md')
-		if (statSync(direct, { throwIfNoEntry: false })?.isFile()) {
-			out.push(direct)
-			return out // a skill dir given directly — don't also recurse into it
+	// As in the folder walk, nothing below a skill folder is a skill of its own (test fixtures, say).
+	const skillDirs = new Set(found.map((file) => dirname(file)))
+	const isInsideSkill = (file: string) => {
+		for (let dir = dirname(dirname(file)); dir !== dirname(dir); dir = dirname(dir)) {
+			if (skillDirs.has(dir)) return true
 		}
-		for (const entry of readdirSync(root, { withFileTypes: true })) {
-			if (entry.isDirectory()) {
-				if (SKIP_DIRS.has(entry.name)) continue
-				out.push(...findSkillFiles(join(root, entry.name)))
-			}
-		}
+		return false
+	}
+	return [...found.filter((file) => !isInsideSkill(file)), ...nested]
+}
+
+function readEntries(dir: string): Dirent[] {
+	try {
+		return readdirSync(dir, { withFileTypes: true })
+	} catch {
+		return []
+	}
+}
+
+function holdsSkillFile(dir: string): boolean {
+	return readEntries(dir).some((entry) =>
+		entry.isDirectory() ? holdsSkillFile(join(dir, entry.name)) : entry.name === 'SKILL.md',
+	)
+}
+
+function walkSkillFiles(root: string): string[] {
+	const direct = join(root, 'SKILL.md')
+	if (statSync(direct, { throwIfNoEntry: false })?.isFile()) return [direct]
+	const out: string[] = []
+	for (const entry of readdirSync(root, { withFileTypes: true })) {
+		if (!entry.isDirectory()) continue
+		const dir = join(root, entry.name)
+		if (!SKIP_DIRS.has(entry.name)) out.push(...walkSkillFiles(dir))
+		else if (holdsSkillFile(dir)) console.log(`skip (folder name, no git): ${dir}`)
 	}
 	return out
+}
+
+function findSkillFiles(root: string): string[] {
+	const st = statSync(root, { throwIfNoEntry: false })
+	if (st?.isFile()) return root.endsWith('SKILL.md') ? [root] : []
+	if (!st?.isDirectory()) return []
+	const direct = join(root, 'SKILL.md')
+	if (statSync(direct, { throwIfNoEntry: false })?.isFile()) {
+		return [direct] // a skill dir given directly — don't also recurse into it
+	}
+	const paths = listGitPaths(root)
+	if (!paths) return walkSkillFiles(root)
+	// Dependencies are not the project's source, even where nothing ignores them.
+	const files = findInRepository(
+		root,
+		paths.filter((path) => !path.split('/').includes('node_modules')),
+	)
+	if (files.length === 0 && git(root, ['check-ignore', '-q', '.']).status === 0) {
+		console.log(`skip (ignored by git): ${root}`)
+	}
+	return files
 }
 
 // Minimal glob: only `*` within a single path segment (no `**`). Enough for named-set patterns
