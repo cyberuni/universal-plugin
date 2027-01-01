@@ -1,5 +1,19 @@
 # universal-plugin
 
+## 0.28.1
+
+### Patch Changes
+
+- 918bb2f: The `adopt-upx` skill now asks before it installs or removes a global package, and says when the job is done. Its description is shorter and answers to the same requests.
+- b0b98ec: The doctor's `own-package-runner` and `runner-beside-forwarder` checks now report a skill or agent line whose `npx` or `upx` call has an option with a value before the package, such as `--prefix=<dir>` or `--prefix <dir>`.
+- 84433be: A CLI forwarder now runs a complete local build whose bin has a function or method named `require` or `import`, or calls one on an object such as `o.require(id)`, instead of running the published package through `npx` (#364). Run `plugin build` to rewrite your forwarders.
+- 17feaaa: A pinned `npx` or `upx` call is now read and updated when runner options such as `--prefix=<dir>` or `--prefix <dir>` stand before the package, in skill text and in `mcpServers` args. `plugin version`, `plugin bundle` and `publish check-version` skipped such a pin. An option or its value is no longer taken for the package name, so a `mcpServers` entry that uses `--package`, `-p`, `--call` or `-c` is left unpinned with a warning instead of having that option rewritten.
+- 53282d8: A CLI forwarder now reads imports and requires from code only. A complete local build whose bin has `import` or `require` in a comment or a string is run, not replaced by the published package through `npx` (#357). A path that starts with a string and adds to it, such as `import('./' + name)`, now counts as computed and runs `npx`. Run `plugin build` to rewrite your forwarders.
+- 1719ba7: The `adopt-upx` skill no longer passes over a skill in a folder named `build` or `dist`. In a git repository, it now scans tracked files and new files that are not ignored, so it also leaves ignored output such as `out/` unchanged. An ignored folder passed as an argument is reported and not scanned. Outside a git repository it still skips build output by folder name, and now names each skipped folder that holds a `SKILL.md`.
+- b0b98ec: The `adopt-upx` skill no longer passes over an `npx` call with an option `upx` does not have, such as `--prefix`, without saying so. The call stays unchanged and the output names the file, line and option.
+- 1c6632d: The `adopt-upx` skill now moves the pinned `npx` calls in all of a skill's Markdown files to `upx`, not only those in `SKILL.md`. Mark a call with `<!-- upx: keep -->`, on its line or on a line of its own above it or its fenced block, to keep it on `npx`.
+- b0b98ec: `self-update` now updates an `npx universal-plugin@<version>` pin when runner options such as `--yes` or `--prefix <dir>` stand before the package. It skipped such a pin.
+
 ## 0.28.0
 
 ### Minor Changes
