@@ -57,7 +57,7 @@ function relativeImports(target) {
 	} catch {
 		return null
 	}
-	const tokens = tokenize(text)
+	const { tokens, startsLine } = tokenize(text)
 	const found = []
 	const add = (literal) => {
 		const specifier = literal.slice(1, -1)
@@ -66,6 +66,7 @@ function relativeImports(target) {
 	for (let i = 0; i < tokens.length; i++) {
 		const word = tokens[i]
 		if (word !== 'from' && word !== 'import' && word !== 'require') continue
+		if (word !== 'from' && isOnlyName(tokens, startsLine, i)) continue
 		const next = tokens[i + 1]
 		if (word !== 'from' && next === '(') {
 			const argument = tokens[i + 2]
@@ -78,11 +79,32 @@ function relativeImports(target) {
 	return found
 }
 
+/** Whether the \`import\` or \`require\` at \`i\` only names a function or a method, so it loads nothing
+ *  (issue #364): a declaration, a private name, or a property of an object other than the ones that
+ *  carry Node's own \`require\`. A \`{\` on the line of the closing parenthesis makes it a definition,
+ *  since a call cannot be followed by one there, except after \`extends\`. */
+function isOnlyName(tokens, startsLine, i) {
+	const previous = tokens[i - 1]
+	if (previous === 'function' || previous === '#') return true
+	if (previous === '.') {
+		const receiver = tokens[i - 2] === '?' ? tokens[i - 3] : tokens[i - 2]
+		return tokens[i] === 'import' || !/^(?:module|main|mainModule|global|globalThis)$/.test(receiver)
+	}
+	if (previous === 'extends' || tokens[i + 1] !== '(') return false
+	let depth = 0
+	for (let j = i + 1; j < tokens.length; j++) {
+		if (tokens[j] === '(') depth++
+		else if (tokens[j] === ')' && --depth === 0) return tokens[j + 1] === '{' && !startsLine.has(j + 1)
+	}
+	return false
+}
+
 function isString(token) {
 	return token !== undefined && (token[0] === "'" || token[0] === '"')
 }
 
-/** JavaScript source as its tokens, without whitespace and comments. A string keeps its quotes, a
+/** JavaScript source as its tokens, without whitespace and comments, and the indexes of the tokens
+ *  that a line break comes before. A string keeps its quotes, a
  *  template literal's text and a regular expression become one opaque token each, and the code in a
  *  template's \`\${}\` is read as code. Not a parser: it reads just enough to know where each comment
  *  and literal ends, with no dependency. */
@@ -91,6 +113,7 @@ function tokenize(text) {
 	const template = /(?:\\\\[\\s\\S]|\\$(?!\\{)|[^\`\\\\$])*(\`|\\$\\{)?/y
 	const regex = /\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\\\n\\r])*\\]|[^\\/\\\\\\[\\n\\r])+\\//y
 	const tokens = []
+	const startsLine = new Set()
 	// What each open bracket was: a template's substitution, a statement head's parenthesis, or other.
 	const open = []
 	let regexAllowed = true
@@ -107,6 +130,7 @@ function tokenize(text) {
 		code.lastIndex = at
 		const [all, skipped, token] = code.exec(text)
 		if (skipped !== undefined) {
+			if (/[\\n\\r\\u2028\\u2029]/.test(all)) startsLine.add(tokens.length)
 			at += all.length
 			continue
 		}
@@ -139,7 +163,7 @@ function tokenize(text) {
 		else if (token === '(') open.push(/^(?:if|while|for|with)$/.test(previous) ? 'head' : 'paren')
 		else if (token === ')') regexAllowed = open.pop() === 'head'
 	}
-	return tokens
+	return { tokens, startsLine }
 }
 
 function isFile(file) {
