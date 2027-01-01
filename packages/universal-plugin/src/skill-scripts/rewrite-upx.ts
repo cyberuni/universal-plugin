@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Rewrites `npx <pkg>@<version>` references inside SKILL.md files to the fast local-first
+// Rewrites `npx <pkg>@<version>` references in a skill's Markdown files to the fast local-first
 // `upx <pkg>@^<major>` form. See ../SKILL.md for the full contract; this is the mechanism.
 //
 // Usage:
-//   node rewrite-upx.mjs --all                    # every source SKILL.md under cwd
+//   node rewrite-upx.mjs --all                    # every source skill under cwd
 //   node rewrite-upx.mjs skills/my-skill           # one skill (dir or SKILL.md path)
 //   node rewrite-upx.mjs skills/a skills/b/SKILL.md skills/c-*   # a named set (paths + globs)
 //   node rewrite-upx.mjs --all --dry-run           # report only, write nothing
@@ -17,19 +17,26 @@
 //   - a call with a runner option `upx` does not have, such as `--prefix`; the output names the file,
 //     line and option (`-y` and `--yes` are kept)
 //   - any occurrence already using `upx` — nothing to rewrite
-//   - any SKILL.md whose frontmatter declares `pin-exempt: true` — its versions are illustration
-//     (the same convention `plugin version` uses)
+//   - every file of a skill whose SKILL.md frontmatter declares `pin-exempt: true` — its versions are
+//     illustration (the same convention `plugin version` uses)
+//   - a call marked `<!-- upx: keep -->`: on the call's own line, or on a line by itself above the
+//     call's line or above the fenced block that holds it
+//
+// A skill is a folder with a SKILL.md. Its Markdown files are all the `.md` files in it, nested
+// folders included, except its `evals/` folder, whose fixtures hold `npx` calls on purpose, and a
+// nested folder that is a skill of its own. Markdown that belongs to no skill is not read.
 //
 // Which files a folder (or `--all`) holds: in a git repository, the tracked ones and the new ones that
 // are not ignored, whatever the folders are called. Without git, build output is skipped by folder name,
 // and each skipped folder that holds a SKILL.md is named. A skill folder or SKILL.md named directly is
-// always read.
+// always read. A skill's other Markdown files follow the same rule: what git ignores is left, unless
+// the skill's own SKILL.md is ignored and the skill was named, and then all of them are read.
 //
 // Idempotent: a second run finds no more `npx <pkg>@<semver>` occurrences to rewrite.
 
 import { spawnSync } from 'node:child_process'
-import { type Dirent, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
+import { type Dirent, existsSync, lstatSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 
 import { locatePins } from '../pin/pin.js'
 
@@ -41,6 +48,9 @@ const PIN_EXEMPT_PATTERN = /(^|\n)\s*pin-exempt:\s*true\s*(\n|$)/
 
 /** The runner options `upx` takes the same way `npx` does. A call with any other stays on `npx`. */
 const UPX_OPTIONS = new Set(['-y', '--yes'])
+
+const KEEP_MARKER = '<!-- upx: keep -->'
+const FENCE_PATTERN = /^\s*(`{3,}|~{3,})/
 
 const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 
@@ -58,28 +68,58 @@ function caretRange(version: string) {
 	return major === '0' ? `^0.${minor}` : `^${major}`
 }
 
+/** The 1-based numbers of the lines whose calls an author marked to stay on `npx`. */
+function keptLines(content: string) {
+	const lines = content.split(/\r?\n/)
+	const kept = new Set<number>()
+	for (let i = 0; i < lines.length; i++) {
+		if (!lines[i]!.includes(KEEP_MARKER)) continue
+		kept.add(i + 1)
+		if (lines[i]!.trim() !== KEEP_MARKER) continue
+		let from = i + 1
+		while (from < lines.length && lines[from]!.trim() === '') from++
+		let to = from
+		const fence = FENCE_PATTERN.exec(lines[from] ?? '')?.[1]
+		if (fence) {
+			// A fence closes on a bare run of its own character, at least as long as the opening one.
+			const close = new RegExp(`^\\s*${fence[0]}{${fence.length},}\\s*$`)
+			do to++
+			while (to < lines.length && !close.test(lines[to]!))
+		}
+		for (let line = from; line <= to; line++) kept.add(line + 1)
+	}
+	return kept
+}
+
 // Calls are read with the reader `plugin version` uses, so the two agree on which word is the package.
 function rewriteContent(content: string) {
 	let next = content
 	let changed = 0
 	const left: { line: number; options: string[] }[] = []
+	const kept: number[] = []
+	const marked = keptLines(content)
 	// Last call first, so the offsets of the earlier ones stay true.
 	for (const pin of locatePins(content).reverse()) {
 		const { runner, runnerAt, options, versionStart, versionEnd } = pin
 		if (runner !== 'npx' || /\w/.test(content[runnerAt - 1] ?? '')) continue
 		const version = content.slice(versionStart, versionEnd)
 		if (!SEMVER_PATTERN.test(version)) continue // placeholder or dist-tag — leave alone
+		const line = content.slice(0, runnerAt).split('\n').length
+		if (marked.has(line)) {
+			kept.unshift(line)
+			continue
+		}
 		const unsupported = options.filter((option) => !UPX_OPTIONS.has(option))
 		if (unsupported.length > 0) {
 			// An option's value is not an option, so only the names are reported.
 			const names = unsupported.filter((o) => o.startsWith('-')).map((o) => o.split('=')[0]!)
-			left.unshift({ line: content.slice(0, runnerAt).split('\n').length, options: names })
+			left.unshift({ line, options: names })
 			continue
 		}
 		changed++
 		next = `${next.slice(0, runnerAt)}upx${next.slice(runnerAt + runner.length, versionStart)}${caretRange(version)}${next.slice(versionEnd)}`
 	}
-	return { next, changed, left }
+	return { next, changed, left, kept }
 }
 
 function git(cwd: string, args: string[]) {
@@ -166,6 +206,47 @@ function findSkillFiles(root: string): string[] {
 	return files
 }
 
+/**
+ * The Markdown files of the skill in `dir` other than its SKILL.md, nested folders included.
+ *
+ * What git ignores is left, as it is when a folder is searched for skills. A skill whose SKILL.md is
+ * itself ignored was named directly, so all of its files are read, as its SKILL.md is. A symbolic link
+ * is left: its target can belong to no skill.
+ */
+function otherMarkdownFiles(dir: string): string[] {
+	const ignored = git(dir, ['check-ignore', '-q', 'SKILL.md']).status === 0
+	const files = ignored ? walkFiles(dir).map((path) => join(dir, path)) : listFiles(dir)
+	return files.filter((file) => {
+		const segments = relative(dir, file).split(sep)
+		if (!file.endsWith('.md') || segments.join('/') === 'SKILL.md') return false
+		if (segments[0] === 'evals' || segments.includes('node_modules')) return false
+		// A nested folder with its own SKILL.md is not part of this skill's files.
+		if (segments.slice(0, -1).some((_, i) => existsSync(join(dir, ...segments.slice(0, i + 1), 'SKILL.md')))) {
+			return false
+		}
+		return lstatSync(file, { throwIfNoEntry: false })?.isFile() === true
+	})
+}
+
+/** The files of `dir` that git does not ignore, or every file where git cannot say. */
+function listFiles(dir: string): string[] {
+	const paths = listGitPaths(dir) ?? walkFiles(dir)
+	return paths.flatMap((path) => {
+		const full = join(dir, path)
+		// A submodule or a nested repository is listed as one folder.
+		return existsSync(join(full, '.git')) ? listFiles(full) : [full]
+	})
+}
+
+/** Every path under `dir`, relative to it, for where git cannot list them. */
+function walkFiles(dir: string, prefix = ''): string[] {
+	return readEntries(join(dir, prefix)).flatMap((entry) => {
+		const path = join(prefix, entry.name)
+		if (!entry.isDirectory()) return [path]
+		return entry.name === 'node_modules' || entry.name === '.git' ? [] : walkFiles(dir, path)
+	})
+}
+
 // Minimal glob: only `*` within a single path segment (no `**`). Enough for named-set patterns
 // like `skills/foo-*` or `skills/*/SKILL.md`.
 function expandGlob(pattern: string) {
@@ -221,37 +302,45 @@ function main() {
 		process.exit(1)
 	}
 
-	const { files, dryRun } = resolveTargets(args)
-	if (files.length === 0) {
+	const { files: skills, dryRun } = resolveTargets(args)
+	if (skills.length === 0) {
 		console.error('no SKILL.md files matched — nothing to do')
 		process.exit(0)
 	}
 
+	let scanned = 0
 	let touched = 0
 	let skippedExempt = 0
 	let leftCalls = 0
-	for (const file of files) {
-		const abs = resolve(file)
-		const content = readFileSync(abs, 'utf8')
-		if (isPinExempt(content)) {
+	let keptCalls = 0
+	for (const skill of skills) {
+		if (isPinExempt(readFileSync(resolve(skill), 'utf8'))) {
+			scanned++
 			skippedExempt++
-			console.log(`skip (pin-exempt): ${file}`)
+			console.log(`skip (pin-exempt): ${skill}`)
 			continue
 		}
-		const { next, changed, left } = rewriteContent(content)
-		for (const { line, options } of left) {
-			console.log(`left (upx has no ${options.join(', ')}): ${file}:${line}`)
+		for (const file of [skill, ...otherMarkdownFiles(dirname(skill))]) {
+			scanned++
+			const abs = resolve(file)
+			const { next, changed, left, kept } = rewriteContent(readFileSync(abs, 'utf8'))
+			for (const line of kept) console.log(`kept (marked upx: keep): ${file}:${line}`)
+			keptCalls += kept.length
+			for (const { line, options } of left) {
+				console.log(`left (upx has no ${options.join(', ')}): ${file}:${line}`)
+			}
+			leftCalls += left.length
+			if (changed === 0) continue
+			touched++
+			console.log(`${dryRun ? '[dry-run] ' : ''}rewrite (${changed}): ${file}`)
+			if (!dryRun) writeFileSync(abs, next, 'utf8')
 		}
-		leftCalls += left.length
-		if (changed === 0) continue
-		touched++
-		console.log(`${dryRun ? '[dry-run] ' : ''}rewrite (${changed}): ${file}`)
-		if (!dryRun) writeFileSync(abs, next, 'utf8')
 	}
 
 	const leftNote = leftCalls > 0 ? `, ${leftCalls} call(s) left` : ''
+	const keptNote = keptCalls > 0 ? `, ${keptCalls} call(s) kept` : ''
 	console.log(
-		`\n${touched} file(s) rewritten, ${skippedExempt} skipped (pin-exempt), ${files.length} scanned${leftNote}.`,
+		`\n${touched} file(s) rewritten, ${skippedExempt} skill(s) skipped (pin-exempt), ${scanned} scanned${leftNote}${keptNote}.`,
 	)
 }
 

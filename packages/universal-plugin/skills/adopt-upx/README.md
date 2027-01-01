@@ -1,6 +1,6 @@
 # adopt-upx skill
 
-Rewrites `npx <pkg>@<version>` references in `SKILL.md` files to a caret range on `upx`
+Rewrites `npx <pkg>@<version>` references in a skill's Markdown files to a caret range on `upx`
 (`^<major>`, or `^0.<minor>` for a 0.x pin) — the fast local-first runner shipped as
 `@cyberuni/upx`.
 
@@ -20,7 +20,9 @@ cached).
    - a named set (a list of paths and/or globs)
    - every skill in the project (`--all`)
 3. Leaves non-semver placeholders (`@<version>`), dist-tags (`@next`), already-`upx` references,
-   and any `pin-exempt: true` skill untouched.
+   and any `pin-exempt: true` skill untouched, its other Markdown files included. A call marked
+   `<!-- upx: keep -->` stays too, as do a skill's `evals/` fixtures,
+   Markdown git ignores, and Markdown outside any skill.
    A call with an option `upx` does not have, such as `--prefix`, stays too, and is named in the output.
 4. Reports a per-file rewrite count and a final tally. Safe to re-run (idempotent).
 

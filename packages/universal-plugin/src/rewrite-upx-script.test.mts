@@ -92,7 +92,8 @@ function run(...args: string[]) {
 function runIn(cwd: string, args: string[], env: NodeJS.ProcessEnv = gitEnv()) {
 	const result = spawnSync(process.execPath, [script, ...args], { cwd: path.join(root, cwd), env, encoding: 'utf8' })
 	expect(result.status).toBe(0)
-	return result.stdout
+	// The script prints paths with the platform's separator.
+	return result.stdout.replaceAll('\\', '/')
 }
 
 const pinned = 'npx demo@1.2.3'
@@ -117,10 +118,10 @@ test('rewrites only the skills named by paths and globs', () => {
 
 test('without git, --all skips folders by name and rewrites no other file', () => {
 	const skipped = ['node_modules', '.git', 'dist', 'build', '.turbo'].map((dir) => `${dir}/x/SKILL.md`)
-	for (const file of ['skills/a/SKILL.md', 'skills/a/README.md', ...skipped]) write(file, pinned)
+	for (const file of ['skills/a/SKILL.md', ...skipped]) write(file, pinned)
 	expect(run('--all')).toContain('1 file(s) rewritten')
 	expect(read('skills/a/SKILL.md')).toBe('upx demo@^1')
-	for (const file of ['skills/a/README.md', ...skipped]) expect(read(file)).toBe(pinned)
+	for (const file of skipped) expect(read(file)).toBe(pinned)
 })
 
 test('without git, names each skipped folder that holds a SKILL.md', () => {
@@ -128,7 +129,7 @@ test('without git, names each skipped folder that holds a SKILL.md', () => {
 	write('dist/skills/x/SKILL.md', pinned)
 	write('.turbo/cache.txt', '')
 	const output = run('--all')
-	expect(output).toContain(`skip (folder name, no git): ${path.join('skills', 'build')}`)
+	expect(output).toContain('skip (folder name, no git): skills/build')
 	expect(output).toContain('skip (folder name, no git): dist')
 	expect(output).not.toContain('.turbo')
 })
@@ -222,4 +223,106 @@ test('--dry-run reports the rewrite and writes nothing', () => {
 	write('SKILL.md', pinned)
 	expect(run('SKILL.md', '--dry-run')).toContain('[dry-run] rewrite (1): SKILL.md')
 	expect(read('SKILL.md')).toBe(pinned)
+})
+
+const others = ['skills/a/README.md', 'skills/a/references/x.md', 'skills/a/references/deep/build/y.md']
+
+test.each([['--all'], ['skills/a'], ['skills/a/SKILL.md'], ['skills/*']])(
+	'rewrites the other Markdown files of a skill given as "%s" and reports each',
+	(target) => {
+		write('skills/a/SKILL.md', '# a')
+		for (const file of others) write(file, pinned)
+		const output = run(target)
+		for (const file of others) {
+			expect(read(file)).toBe('upx demo@^1')
+			expect(output).toContain(`rewrite (1): ${file}`)
+		}
+	},
+)
+
+test('leaves every Markdown file of a pin-exempt skill', () => {
+	write('skills/a/SKILL.md', '---\nmetadata:\n  pin-exempt: true\n---\n')
+	for (const file of others) write(file, pinned)
+	expect(run('--all')).toContain('1 skill(s) skipped (pin-exempt)')
+	for (const file of others) expect(read(file)).toBe(pinned)
+})
+
+test('leaves Markdown that belongs to no skill, eval fixtures, and scripts', () => {
+	const files = ['README.md', 'skills/README.md', 'skills/a/evals/files/x/notes.md', 'skills/a/scripts/run.sh']
+	write('skills/a/SKILL.md', '# a')
+	for (const file of files) write(file, pinned)
+	run('--all')
+	for (const file of files) expect(read(file)).toBe(pinned)
+})
+
+test('leaves a nested pin-exempt skill inside another skill', () => {
+	write('skills/a/SKILL.md', '# a')
+	write('skills/a/nested/SKILL.md', '---\npin-exempt: true\n---\n')
+	write('skills/a/nested/notes.md', pinned)
+	run('--all')
+	expect(read('skills/a/nested/notes.md')).toBe(pinned)
+})
+
+test.each([
+	['on its own line', `${pinned} <!-- upx: keep -->`],
+	['above its line', `<!-- upx: keep -->\n\n${pinned}`],
+	['above its fenced block', `<!-- upx: keep -->\n\`\`\`json\n{\n  "run": "${pinned}"\n}\n\`\`\``],
+	['above a CRLF fenced block', `<!-- upx: keep -->\r\n~~~\r\n${pinned}\r\n~~~`],
+])('keeps a call marked %s and reports it', (_, marked) => {
+	write('skills/a/SKILL.md', '# a')
+	write('skills/a/references/x.md', marked)
+	const output = run('--all')
+	expect(read('skills/a/references/x.md')).toBe(marked)
+	expect(output).toContain('kept (marked upx: keep): skills/a/references/x.md:')
+	expect(output).toContain('1 call(s) kept')
+})
+
+test('rewrites the calls after the marked line or block', () => {
+	write(
+		'SKILL.md',
+		`<!-- upx: keep -->\n\`\`\`\n${pinned}\n\`\`\`\n${pinned}\n<!-- upx: keep -->\n${pinned}\n${pinned}`,
+	)
+	run('SKILL.md')
+	expect(read('SKILL.md')).toBe(
+		`<!-- upx: keep -->\n\`\`\`\n${pinned}\n\`\`\`\nupx demo@^1\n<!-- upx: keep -->\n${pinned}\nupx demo@^1`,
+	)
+})
+
+test('a second run changes nothing', () => {
+	write('skills/a/SKILL.md', pinned)
+	write('skills/a/references/x.md', `${pinned}\n${pinned} <!-- upx: keep -->`)
+	run('--all')
+	const first = [read('skills/a/SKILL.md'), read('skills/a/references/x.md')]
+	expect(run('--all')).toContain('0 file(s) rewritten')
+	expect([read('skills/a/SKILL.md'), read('skills/a/references/x.md')]).toEqual(first)
+})
+
+test('in a git repository, leaves the Markdown a skill ignores, in nested repositories too', () => {
+	git('.', 'init', '-q')
+	write('.gitignore', 'out/\n')
+	write('skills/a/SKILL.md', '# a')
+	write('skills/a/lib/.gitignore', 'gen/\n')
+	git('skills/a/lib', 'init', '-q')
+	const read_ = ['skills/a/references/x.md', 'skills/a/lib/y.md']
+	const left = ['skills/a/out/z.md', 'skills/a/lib/gen/z.md']
+	for (const file of [...read_, ...left]) write(file, pinned)
+	run('--all')
+	for (const file of read_) expect(read(file)).toBe('upx demo@^1')
+	for (const file of left) expect(read(file)).toBe(pinned)
+})
+
+test('reads the other Markdown files of an ignored skill named directly', () => {
+	repository()
+	write('out/skills/x/references/y.md', pinned)
+	run('out/skills/x')
+	expect(read('out/skills/x/references/y.md')).toBe('upx demo@^1')
+})
+
+// Creating a symbolic link needs a privilege on Windows.
+test.skipIf(process.platform === 'win32')('leaves a symbolic link to a file outside the skill', () => {
+	write('README.md', pinned)
+	write('skills/a/SKILL.md', '# a')
+	fs.symlinkSync(path.join(root, 'README.md'), path.join(root, 'skills/a/notes.md'))
+	run('--all')
+	expect(read('README.md')).toBe(pinned)
 })
