@@ -129,7 +129,7 @@ test('without git, names each skipped folder that holds a SKILL.md', () => {
 	write('dist/skills/x/SKILL.md', pinned)
 	write('.turbo/cache.txt', '')
 	const output = run('--all')
-	expect(output).toContain(`skip (folder name, no git): ${path.join('skills', 'build')}`)
+	expect(output).toContain('skip (folder name, no git): skills/build')
 	expect(output).toContain('skip (folder name, no git): dist')
 	expect(output).not.toContain('.turbo')
 })
