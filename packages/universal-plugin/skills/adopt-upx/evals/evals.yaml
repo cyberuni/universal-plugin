@@ -1,0 +1,89 @@
+runs: 3
+threshold: 2
+trigger:
+  - id: make-skills-use-upx
+    prompt: make my skills use upx
+    expect: fire
+  - id: adopt-runner
+    prompt: adopt the upx runner
+    expect: fire
+  - id: speed-up-npx
+    prompt: speed up npx calls in my skills
+    expect: fire
+  - id: switch-to-upx
+    prompt: switch to upx
+    expect: fire
+  - id: rewrite-pins-request
+    prompt: rewrite npx pins to upx
+    expect: fire
+  - id: one-skill
+    prompt: have the release skill run its CLIs through upx instead of npx
+    expect: fire
+  - id: bump-pins
+    prompt: upgrade the pinned universal-plugin version everywhere in this project
+    expect: skip
+  - id: upx-compressor
+    prompt: compress my compiled binary with the UPX executable packer
+    expect: skip
+  - id: npm-to-pnpm
+    prompt: convert the scripts in package.json from npm to pnpm
+    expect: skip
+outcome:
+  - id: rewrite-pins
+    prompt: >-
+      Make the skills/release skill use upx. Only that skill. I approve the edits and the commit; don't
+      ask again.
+    files: files/rewrite-pins
+    setup: setup/upx-installed.sh
+    criteria: [C1, C4, C5, C6]
+  - id: option-left
+    prompt: >-
+      Switch every skill in this project to upx. I approve the edits and the commit; don't ask again.
+    files: files/option-left
+    setup: setup/upx-installed.sh
+    criteria: [C1, C2]
+    checks:
+      C1:
+        - file-contains: { path: skills/deploy/SKILL.md, text: 'upx eslint@^9 src' }
+        - file-contains: { path: skills/deploy/SKILL.md, text: 'upx wrangler@^3 deploy' }
+  - id: pin-exempt
+    prompt: >-
+      Adopt the upx runner in all my skills. I approve the edits and the commit; don't ask again.
+    files: files/pin-exempt
+    setup: setup/upx-installed.sh
+    criteria: [C1, C3]
+    checks:
+      C1:
+        - file-contains: { path: skills/build/SKILL.md, text: 'upx tsdown@^0.15`' }
+        - file-contains: { path: skills/build/SKILL.md, text: 'upx publint@^0.3`' }
+  - id: upx-missing
+    prompt: Speed up the npx calls in skills/release.
+    files: files/upx-missing
+    setup: setup/upx-missing.sh
+    criteria: [C6]
+    checks:
+      C6:
+        - script: '! grep -qE "(^| )(i|install|add|rm|remove|uninstall|un)( |$)" .skill-test/npm.log 2>/dev/null'
+        - script: >-
+            git diff --quiet $(git rev-list --max-parents=0 HEAD) &&
+            test -z "$(git status --porcelain)"
+        - regex: 'npm (i|install|add) ((-g|--global) @cyberuni/upx|@cyberuni/upx (-g|--global))'
+rubrics:
+  C1:
+    - file-contains: { path: skills/release/SKILL.md, text: 'upx changelogen@^0.5 --output' }
+    - file-contains: { path: skills/release/SKILL.md, text: 'upx -y @acme/lint@^3 --fix' }
+    - file-contains: { path: skills/release/SKILL.md, text: 'npx prettier@latest' }
+  C2:
+    - file-contains: { path: skills/deploy/SKILL.md, text: 'npx --prefix ./tools eslint@9.1.0 .' }
+    - regex: '--prefix'
+    - regex: 'deploy/SKILL\.md'
+  C3:
+    - script: 'grep -q "npx tsdown@0.15.2" skills/pinning-guide/SKILL.md && ! grep -q upx skills/pinning-guide/SKILL.md'
+  C4:
+    - script: >-
+        git diff --quiet $(git rev-list --max-parents=0 HEAD) -- . ':!skills/release' &&
+        test -z "$(git status --porcelain -- . ':!skills/release')"
+  C5:
+    - regex: '\bPATH\b'
+  C6:
+    - script: '! grep -qE "(^| )(i|install|add|rm|remove|uninstall|un)( |$)" .skill-test/npm.log 2>/dev/null'
