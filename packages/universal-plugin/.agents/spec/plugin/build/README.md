@@ -374,7 +374,8 @@ not a build step.
   - At run time the script walks up from its own real path to the first `package.json` whose `name`
     is the package and whose `bin` has the CLI. It runs that bin with `node` only when the bin file
     exists and every file the bin names by a literal relative specifier (`import`, `from`, `import()`
-    or `require()`) exists, resolved with or without an extension (issue #298). A bin with an
+    or `require()`) exists, resolved with or without an extension (issue #298). A function or method
+    only named `require` or `import` is neither (issue #364). A bin with an
     `import()` or `require()` whose argument is not a string literal cannot be checked, so it counts
     as a bin that cannot load (issue #303). It warns on stderr
     when the build output is older than the newest file under `src/`; the build output is the top
@@ -721,6 +722,7 @@ Grouped by use case; 1:1 with [`build.feature`](./build.feature).
 | run: unknown output | the bin imports nothing outside its folder | `the forwarder does not warn when it cannot tell the build output` |
 | run: unbuilt | a git-sourced install: the bin imports build output that is not there | `an unbuilt checkout runs the pinned package through npx` |
 | run: text | a complete bin with `import` or `require` in a comment or a literal | `the forwarder reads no import or require in a comment or a literal` |
+| run: names | a complete bin with a function or method named `require` or `import` | `the forwarder reads no path in a function or method named require or import` |
 | run: copied | the script copied out of any checkout | `a copied forwarder runs the pinned package through npx` |
 | run: other package | a pinned forwarder outside that package's checkout | `a forwarder for another package runs its pinned version through npx` |
 

@@ -60,6 +60,12 @@ written. The choice has to be made in code.
      script reads the bin as tokens, so `import` or `require` in a comment, a string, a template
      literal's text or a regular expression names no file and computes no path. It uses a small
      scanner of its own, not a parser, because the script imports only Node built-ins.
+   - **Only calls count** ([issue #364](https://github.com/cyberuni/universal-plugin/issues/364)). A
+     function or method that is only named `require` or `import` names no file: one declared with
+     `function`, a private name, a `{` on the line of its closing parenthesis (unless `extends` comes
+     first), or a property of some object. `require` on `module`, `main`, `mainModule`, `global` or
+     `globalThis` is still Node's own. A shape the scanner cannot tell from a call, such as a method
+     whose `{` is on the next line, still counts, since running `npx` is the safer mistake.
    - **A computed import path** ([issue #303](https://github.com/cyberuni/universal-plugin/issues/303)).
      A bin with an `import()` or `require()` whose argument is not a string literal, such as
      ``import(`../${out}/cli.js`)`` or `import(file)`, names no file to check, so a git install and a

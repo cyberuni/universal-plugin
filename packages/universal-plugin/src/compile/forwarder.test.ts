@@ -223,6 +223,25 @@ describe('the forwarder at run time', () => {
 		})
 	}
 
+	// A declaration or a method only named `require` or `import` loads no file (issue #364).
+	for (const [kind, source] of [
+		['a function named require', 'function require(id) { return id }'],
+		['an object method named require', 'const o = { require(id) { return id } }'],
+		['a class method named import', 'class A { import(x) { return x } }'],
+		['a call to a method named require', 'const id = 1, o = { require: String }\no.require(id)'],
+		['a call to a method named import', 'const x = 1, o = { import: String }\no?.import(x)'],
+		['a minified method', 'class A{static async*import(x,y=String(x)){}}'],
+		['a function on two lines named require', 'function require(id)\n{ return id }'],
+		['a private method named require', 'class A { #require(x) { return x } run(y) { return this.#require(y) } }'],
+	]) {
+		it(`runs a complete bin that has ${kind}`, () => {
+			const result = singleFile(source)
+
+			expect(result.stdout).toEqual({ bin: ['a'] })
+			expect(result.stderr).toBe('')
+		})
+	}
+
 	// A missed import would run an incomplete build, so literals and comments must end where they end.
 	for (const [kind, source] of [
 		['a string holding //', "const url = 'http://x'; await import('./missing.mjs')"],
@@ -238,6 +257,13 @@ describe('the forwarder at run time', () => {
 		['a re-export', "export * from './missing.mjs'"],
 		['a concatenated path', "const n = 'a'; await import('./' + n)"],
 		['a template literal path', 'await import(`./missing.mjs`)'],
+		['a computed module.require()', 'const id = process.argv[9]; if (id) module.require(id)'],
+		['a literal module?.require()', "const f = () => module?.require('./missing.cjs')"],
+		['a computed require() before a block on the next line', 'const f = (id) => { require(id)\n{ } }'],
+		['a spread require()', "const f = () => ({ ...require('./missing.cjs') })"],
+		['a computed require() a class extends', 'const f = (id) => { class A extends require(id) { } }'],
+		['a literal require() a class extends', "const f = () => { class A extends require('./missing.cjs') { } }"],
+		['a require() that is an if condition', 'const f = (id) => { if (require(id)) { } }'],
 	]) {
 		it(`runs npx when the bin names a file it cannot find after ${kind}`, () => {
 			const result = singleFile(source)

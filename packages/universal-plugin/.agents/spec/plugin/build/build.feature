@@ -1266,6 +1266,19 @@ Feature: plugin build — derive per-vendor manifests
       | "require(id)" in a template literal              |
       | "require(" in a regular expression               |
 
+  Scenario Outline: the forwarder reads no path in a function or method named require or import
+    Given a checkout of "demo-pkg" whose bin is one complete file that has <code>
+    When I run "node skills/demo/scripts/demo.mjs a"
+    Then the checkout's bin receives the arguments "a"
+    And npx is not run
+
+    Examples:
+      | code                                            |
+      | the function "function require(id) { return id }"  |
+      | the object method "require(id) { return id }"   |
+      | the class method "import(x) { return x }"       |
+      | the method call "o.require(id)"                 |
+
   Scenario: a copied forwarder runs the pinned package through npx
     Given the forwarder copied into a folder with no matching package.json above it
     When I run "node <copy>/demo.mjs a b"
