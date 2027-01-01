@@ -74,7 +74,8 @@ function gitEnv() {
 	return {
 		...process.env,
 		GIT_CEILING_DIRECTORIES: path.dirname(root),
-		GIT_CONFIG_GLOBAL: os.devNull,
+		// Never written: git on Windows cannot open the null device as a config file.
+		GIT_CONFIG_GLOBAL: path.join(root, 'no-gitconfig'),
 		GIT_CONFIG_NOSYSTEM: '1',
 		XDG_CONFIG_HOME: root,
 	}
