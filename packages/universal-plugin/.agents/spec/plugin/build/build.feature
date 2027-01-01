@@ -1299,6 +1299,18 @@ Feature: plugin build — derive per-vendor manifests
     And the repair names "node <this skill's folder>/scripts/demo-pkg.mjs"
     And the repair does not recommend a launcher or a per-command script
 
+  Scenario Outline: doctor reads a runner call with options before the own package
+    Given the plugin's package is "demo-pkg" and a skill runs "npx <options>demo-pkg@1.0.0 build"
+    When I run the doctor script
+    Then it reports an "own-package-runner" finding
+
+    Examples:
+      | options                      |
+      |                              |
+      | --yes                        |
+      | --yes --prefix=/tmp/x        |
+      | --yes --prefix /tmp/x        |
+
   Scenario: doctor reads pnpm exec on the own bin too
     Given the package "demo-pkg" has bin "demo" and a skill runs "pnpm exec demo plugin build"
     When I run the doctor script

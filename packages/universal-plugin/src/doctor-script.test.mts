@@ -664,6 +664,27 @@ test('a skill that runs npx on the plugin own package is an own-package-runner w
 	expect(finding?.repair).not.toMatch(/launcher|bin\/|"command"/)
 })
 
+test.each(['', '--yes ', '--yes --prefix=/tmp/x ', '--yes --prefix /tmp/x '])(
+	'a runner with the options "%s" before the own package is reported',
+	(options) => {
+		writeRunnerManifest()
+		writeSkill(`npx ${options}demo-pkg@1.0.0 build`)
+		expect(runnerFinding()?.detail).toContain('skills/demo/SKILL.md:')
+	},
+)
+
+test('npx -p naming the own package before its command is reported', () => {
+	writeRunnerManifest()
+	writeSkill('npx -p demo-pkg demo-pkg build')
+	expect(runnerFinding()).toBeDefined()
+})
+
+test('the own package as the value of an option of another call is not reported', () => {
+	writeRunnerManifest()
+	writeSkill('npx --prefix demo-pkg other-tool build')
+	expect(runnerFinding()).toBeUndefined()
+})
+
 test('an upx call on the own package is reported too, and an agent body is read', () => {
 	writeRunnerManifest()
 	write('agents/helper.md', 'use `upx demo-pkg@^1 run`\n')

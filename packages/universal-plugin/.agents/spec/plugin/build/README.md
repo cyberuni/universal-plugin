@@ -389,7 +389,9 @@ not a build step.
 - **`doctor-universal-plugin` reports a package runner on the plugin's own package**
   ([ADR-0022](../../design/decisions/0022-skills-run-the-own-cli-through-a-forwarding-script.md) §6) —
   it reads each skill and agent Markdown file for a line that runs the plugin's own package through
-  `npx`, `upx` or `pnpm exec <bin>` (a `bin` of the `packagePath` `package.json`):
+  `npx`, `upx` or `pnpm exec <bin>` (a `bin` of the `packagePath` `package.json`). Runner
+  options may stand before the package, each with or without a value (`--yes`, `--prefix <dir>`), as
+  `npx` reads them:
   - **`own-package-runner`** (severity `low`, one finding per file) names each `file:line` in a skill
     with no forwarder for that CLI. The repair names the `forward` entry to declare, with the skill's
     path filled in (`skills/<skill>/scripts/<bin>.mjs`), the `node` call that replaces the line, and

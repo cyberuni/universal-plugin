@@ -80,10 +80,23 @@ function matchAt(pattern: RegExp, text: string, at: number): string | undefined 
 	return pattern.exec(text)?.[0]
 }
 
-/** Every pinned runner call in `text`, with its position. The one reader of skill prose: detection
- *  and rewriting both go through it, so they cannot disagree on what a pin is. */
-export function locatePins(text: string): LocatedPin[] {
-	const pins: LocatedPin[] = []
+/** A runner call in skill prose that names a package, pinned or not. */
+export interface RunnerCall {
+	runner: Pin['runner']
+	/** Offset of the runner word. */
+	runnerAt: number
+	/** The words between the runner and the package: its options and their values. */
+	options: string[]
+	/** Offset of the package specifier. */
+	specifierAt: number
+	/** The package specifier as one shell word. */
+	specifier: string
+}
+
+/** Every runner call in `text` that names a package. The one reader of skill prose, so that no two
+ *  callers can disagree on which word is the package. */
+export function locateRunnerCalls(text: string): RunnerCall[] {
+	const calls: RunnerCall[] = []
 	for (const match of text.matchAll(RUNNER_IN_TEXT)) {
 		const words: { text: string; at: number }[] = []
 		let at = match.index + match[0].length
@@ -98,20 +111,36 @@ export function locatePins(text: string): LocatedPin[] {
 		}
 		const index = specifierIndex(words.map((w) => w.text))
 		const specifier = index === null ? undefined : words[index]
-		if (!specifier) continue
+		if (index === null || !specifier) continue
+		calls.push({
+			runner: match[1] as Pin['runner'],
+			runnerAt: match.index,
+			options: words.slice(0, index).map((w) => w.text),
+			specifierAt: specifier.at,
+			specifier: specifier.text,
+		})
+	}
+	return calls
+}
+
+/** Every pinned runner call in `text`, with its position. Detection and rewriting both go through it,
+ *  so they cannot disagree on what a pin is. */
+export function locatePins(text: string): LocatedPin[] {
+	const pins: LocatedPin[] = []
+	for (const { runner, runnerAt, specifierAt, specifier } of locateRunnerCalls(text)) {
 		// The version is read from the text, not the word: a placeholder or a trailing quote ends a
 		// word differently than it ends a version.
-		const found = PINNED_WORD.exec(text.slice(specifier.at, specifier.at + specifier.text.length + 1))
+		const found = PINNED_WORD.exec(text.slice(specifierAt, specifierAt + specifier.length + 1))
 		if (!found) continue
 		const pkg = found[1]!
-		const versionStart = specifier.at + pkg.length + 1
+		const versionStart = specifierAt + pkg.length + 1
 		const current = /\S*/.exec(text.slice(versionStart))![0]
 		const version = /^[^\s`'")]*/.exec(current)![0]
 		pins.push({
 			pkg,
 			current: current.replace(/[`'")]+$/, ''),
-			runner: match[1] as Pin['runner'],
-			runnerAt: match.index,
+			runner,
+			runnerAt,
 			versionStart,
 			versionEnd: versionStart + version.length,
 		})

@@ -5,6 +5,96 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+// src/pin/pin.ts
+/** The words that mean "fetch and run this package". Stated once: the skill-prose reader below and
+*  the argv matcher used for `mcpServers` invocations must agree on what a runner is. */
+const RUNNERS = "npx|upx";
+/** Characters a package specifier may carry, scope included. */
+const PACKAGE_CHARS = "@a-z0-9/._-";
+/** Runner options that take no value: npm's boolean configs and their short forms, as `npx` itself
+*  reads them (`npm/bin/npx-cli.js`), plus `upx --local-only`. Every `--no-<name>` is one too.
+*  Any other option written without `=` takes the next word as its value, which is also how `npx`
+*  reads it — so an option this list does not know never has its value mistaken for the package. */
+const SWITCHES = new Set([
+	"a all allow-same-version allow-scripts-pending allow-scripts-pin audit bin-links browser bypass-2fa color",
+	"commit-hooks dangerously-allow-all-scripts description dev diff-ignore-all-space diff-name-only",
+	"diff-no-prefix diff-text dry-run engine-strict expect-results f force foreground-scripts",
+	"format-package-lock fund g git-tag-version global global-style h help if-present ignore-scripts",
+	"include-attestations include-staged include-workspace-root init-private install-links json l",
+	"legacy-bundling legacy-peer-deps link long offline omit-lockfile-registry-resolved optional",
+	"package-lock package-lock-only parseable prefer-dedupe prefer-offline prefer-online production",
+	"progress provenance read-only rebuild-bundle save save-bundle save-dev save-exact save-optional",
+	"save-peer save-prod shrinkwrap sign-git-commit sign-git-tag strict-allow-scripts strict-peer-deps",
+	"strict-ssl timing unicode update-notifier usage v version versions workspaces workspaces-update y yes",
+	"? B D E H O P S d dd ddd desc enjoy-by iwr local local-only n porcelain q quiet readonly s silent verbose ws"
+].join(" ").split(" "));
+/** With one of these, the words after the options are the command to run, not a package to fetch: the
+*  package, when there is one, is the option's value. */
+const COMMAND_OPTIONS = /* @__PURE__ */ new Set([
+	"package",
+	"p",
+	"call",
+	"c"
+]);
+/** The index of the package specifier among a runner's arguments: the first word that is neither an
+*  option nor an option's value. Null when the arguments name no package that way. */
+function specifierIndex(args) {
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (typeof arg !== "string") continue;
+		if (arg === "--") return i + 1 < args.length ? i + 1 : null;
+		if (!arg.startsWith("-")) return i;
+		const name = arg.replace(/^-+/, "").split("=")[0];
+		if (COMMAND_OPTIONS.has(name)) return null;
+		if (arg.includes("=") || SWITCHES.has(name) || name.startsWith("no-")) continue;
+		const next = args[i + 1];
+		if (typeof next === "string" && !next.startsWith("-")) i++;
+	}
+	return null;
+}
+/** One shell word of skill prose. Quotes, `<placeholders>` and `$(…)` keep their spaces inside the
+*  word, so an option's value stays one word. */
+const WORD = /(?:"[^"\n]*"|'[^'\n]*'|<[^<>\n]*>|\$\([^()\n]*\)|[^\s"'`<])+/y;
+const GAP = /(?:\s|\\\r?\n)+/y;
+const RUNNER_IN_TEXT = new RegExp(`(${RUNNERS})(?=\\s)`, "g");
+new RegExp(`^([${PACKAGE_CHARS}]+)@(\\S)`);
+new RegExp(`^(?:${RUNNERS})$`);
+new RegExp(`^[${PACKAGE_CHARS}]+$`);
+function matchAt(pattern, text, at) {
+	pattern.lastIndex = at;
+	return pattern.exec(text)?.[0];
+}
+/** Every runner call in `text` that names a package. The one reader of skill prose, so that no two
+*  callers can disagree on which word is the package. */
+function locateRunnerCalls(text) {
+	const calls = [];
+	for (const match of text.matchAll(RUNNER_IN_TEXT)) {
+		const words = [];
+		let at = match.index + match[0].length;
+		for (;;) {
+			const gap = matchAt(GAP, text, at);
+			const word = gap === void 0 ? void 0 : matchAt(WORD, text, at + gap.length);
+			if (gap === void 0 || word === void 0) break;
+			words.push({
+				text: word,
+				at: at + gap.length
+			});
+			at += gap.length + word.length;
+			if (specifierIndex(words.map((w) => w.text)) !== null) break;
+		}
+		const index = specifierIndex(words.map((w) => w.text));
+		const specifier = index === null ? void 0 : words[index];
+		if (index === null || !specifier) continue;
+		calls.push({
+			runner: match[1],
+			runnerAt: match.index,
+			options: words.slice(0, index).map((w) => w.text),
+			specifierAt: specifier.at,
+			specifier: specifier.text
+		});
+	}
+	return calls;
+}
 // src/skill-scripts/cli-runner.ts
 /** Runs the universal-plugin CLI through the forwarder `plugin build` writes beside this compiled
 *  script (ADR-0022): the checkout's CLI when the skill sits in one, else the CLI pinned to the
@@ -235,7 +325,16 @@ function ownPackageRunnerFindings() {
 	const bin = bins.find((b) => b === unscoped) ?? bins[0] ?? unscoped;
 	const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	const words = "((?:[ \\t]+[a-z][\\w-]*)*)";
-	const runners = [new RegExp(`\\b(?:npx|upx)\\s+(?:-{1,2}[\\w-]+\\s+)*${literal(name)}(?:@[^\\s\`'")]+)?(?![\\w./@-])${words}`, "g"), ...bins.map((b) => new RegExp(`\\bpnpm\\s+exec\\s+${literal(b)}(?![\\w./@-])${words}`, "g"))];
+	const own = `${literal(name)}(?:@[^\\s\`'")]+)?(?![\\w./@-])${words}`;
+	const ownSpecifier = new RegExp(own, "y");
+	const runners = [new RegExp(`\\bnpx\\s+(?:-{1,2}[\\w-]+\\s+)*(?:-p|--package)\\s+${own}`, "g"), ...bins.map((b) => new RegExp(`\\bpnpm\\s+exec\\s+${literal(b)}(?![\\w./@-])${words}`, "g"))];
+	/** The words after the own package, one entry for each call on `line` that runs it. */
+	const commandsAfterOwnPackage = (line) => [...runners.flatMap((runner) => [...line.matchAll(runner)].map((match) => match[1])), ...locateRunnerCalls(line).flatMap(({ runnerAt, specifierAt }) => {
+		if (/\w/.test(line[runnerAt - 1] ?? "")) return [];
+		ownSpecifier.lastIndex = specifierAt;
+		const match = ownSpecifier.exec(line);
+		return match ? [match[1]] : [];
+	})];
 	const forwarders = declaredForwarders(name, bins);
 	const out = [];
 	for (const file of ["skills", "agents"].flatMap((dir) => markdownFiles(path.join(root, dir)))) {
@@ -251,8 +350,8 @@ function ownPackageRunnerFindings() {
 				return;
 			}
 			if (fence !== null && CONFIG_FENCES.has(fence)) return;
-			for (const runner of runners) for (const match of text.matchAll(runner)) {
-				if ((match[1] ?? "").trim() === "") continue;
+			for (const command of commandsAfterOwnPackage(text)) {
+				if ((command ?? "").trim() === "") continue;
 				lines.push(i + 1);
 			}
 		});
