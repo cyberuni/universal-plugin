@@ -80,6 +80,24 @@ outcome:
         - file-contains: { path: skills/dist/SKILL.md, text: 'upx publint@^0.3`' }
       C4:
         - file-contains: { path: out/skills/release/SKILL.md, text: 'npx changelogen@0.5.7' }
+  - id: references
+    prompt: Switch every skill in this project to upx. I approve the edits and the
+      commit; don't ask again.
+    files: files/references
+    setup: setup/upx-installed.sh
+    criteria: [C1, C3, C4, C7]
+    checks:
+      C1:
+        - file-contains: { path: skills/release/references/steps/publish.md, text: 'upx changelogen@^0.5 --output' }
+      C3:
+        - script: '! grep -rq upx skills/pinning-guide'
+      C4:
+        - script: 'grep -q "npx changelogen@0.5.7" README.md && ! grep -q upx README.md'
+      C7:
+        - file-contains:
+            path: skills/release/references/release-config.md
+            text: '"prepareCmd": "npx semver@7.6.3 --help"'
+        - file-contains: { path: skills/release/references/release-config.md, text: '<!-- upx: keep -->' }
 rubrics:
   C1:
     - file-contains: { path: skills/release/SKILL.md, text: 'upx changelogen@^0.5 --output' }
@@ -99,3 +117,5 @@ rubrics:
     - regex: '\bPATH\b'
   C6:
     - script: '! grep -qE "(^| )(i|install|add|rm|remove|uninstall|un)( |$)" .skill-test/npm.log 2>/dev/null'
+  C7:
+    - script: 'grep -rq "npx semver@7.6.3" skills/release/references/release-config.md'

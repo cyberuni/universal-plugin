@@ -48,6 +48,12 @@ not edit their shell config yourself.
 
 ## Rewrite rule
 
+The rule applies to every Markdown file of a skill: `SKILL.md` and each other `.md` file in the
+skill's folder, nested folders included. The skill's `evals/` folder is left out, since its fixtures
+hold `npx` calls on purpose, and so is Markdown that belongs to no skill, such as a project README.
+A Markdown file git ignores is left too, unless the skill's own `SKILL.md` is ignored and the skill
+was named: then all its files are rewritten.
+
 `npx <pkg>@<version>` → `upx <pkg>@^<major>` — a caret range on the major version, not the exact
 pin. That's the point: one global `upx` install then satisfies every skill's call to that CLI at
 that major, instead of `npx` re-resolving+spawning per exact version every time.
@@ -67,9 +73,27 @@ Left alone (never rewritten):
 - **Calls with an option `upx` does not have** — `npx --prefix <dir> pkg@1.2.3` stays on `npx`,
   since `upx` would reject it. The script names the file, line and option of each. `-y` and `--yes`
   are kept. Runner options may otherwise stand before the package.
-- **Any skill marked `pin-exempt: true`** in its frontmatter — its version strings are
-  documentation/illustration, not real invocations. This mirrors how `plugin version` treats
-  pin-exempt skills; `upgrade-plugin` is a live example.
+- **Any skill marked `pin-exempt: true`** in its `SKILL.md` frontmatter, all its Markdown files
+  included — its version strings are documentation/illustration, not real invocations. This mirrors
+  how `plugin version` treats pin-exempt skills; `upgrade-plugin` is a live example.
+- **Calls marked `<!-- upx: keep -->`** — see below.
+
+## Keep a call on npx
+
+A call can be meant for a place that has no `upx`, such as a release configuration the reader copies
+into their own project. Its author marks it with the HTML comment `<!-- upx: keep -->`, which does
+not show in rendered Markdown:
+
+- at the end of a line, it keeps the calls on that line;
+- alone on a line, it keeps the calls on the next line that is not blank, or, when that line opens a
+  fenced code block, every call in the block. Use this for a call in JSON or shell code, and leave
+  the block itself as it is.
+
+```markdown
+<!-- upx: keep -->
+```
+
+Add the marker only to a call the user or its author says must stay on `npx`.
 
 ## Choose scope
 
@@ -79,7 +103,7 @@ Take the scope the request names. When it names none, ask which of these applies
 |---|---|
 | **A specific skill** | Pass its path: `skills/my-skill` (dir) or `skills/my-skill/SKILL.md` |
 | **A named set** | Pass multiple paths and/or a glob: `skills/a skills/b "skills/foo-*"` |
-| **All skills in the project** | Pass `--all`: every source `SKILL.md` under the current folder |
+| **All skills in the project** | Pass `--all`: every source `SKILL.md` under the current folder, and its skill's other Markdown files |
 
 ## Run the rewrite
 
@@ -109,7 +133,7 @@ node "<this skill's dir>/scripts/rewrite-upx.mjs" --all --dry-run
 ```
 
 The script reports, per file, how many references it rewrote and which skills it skipped as
-pin-exempt, each call it left because of an option, plus a final tally. It is **idempotent** — re-running over already-rewritten files is
+pin-exempt, each call it left because of an option or kept because of a marker, plus a final tally. It is **idempotent** — re-running over already-rewritten files is
 a no-op (no call it can rewrite is left), so it's safe to run again after adding new skills.
 
 ## Tell the user the tradeoff
@@ -143,8 +167,9 @@ Before reporting done, check each of these against the result. Report any that f
   `upx <pkg>@^0.<minor>` for a 0.x pin, except the calls that C2 and C3 keep.
 - **C2.** A call with an option `upx` does not have is unchanged, and the reply names its file and
   the option.
-- **C3.** A skill marked `pin-exempt: true` is unchanged.
+- **C3.** A skill marked `pin-exempt: true` is unchanged, its other Markdown files included.
 - **C4.** No file outside the chosen scope changed.
 - **C5.** The reply says that a rewritten skill needs `upx` on PATH.
 - **C6.** No global package was installed or removed without the user's approval; when `upx` was
   missing and not approved, no file changed and the reply names the command that installs it.
+- **C7.** A call marked `<!-- upx: keep -->` is unchanged, and so is its marker.

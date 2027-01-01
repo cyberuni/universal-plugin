@@ -2,8 +2,8 @@
 // Compiled by `universal-plugin plugin build` from src/skill-scripts/rewrite-upx.ts. Edit the source, not this file.
 globalThis.__SKILL_SCRIPT__ = {"package":"universal-plugin","bin":"universal-plugin","version":"0.28.0","entry":"skills/adopt-upx/scripts/rewrite-upx.mjs","commands":{}};
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 // src/pin/pin.ts
 /** The words that mean "fetch and run this package". Stated once: the skill-prose reader below and
 *  the argv matcher used for `mcpServers` invocations must agree on what a runner is. */
@@ -130,6 +130,8 @@ const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---/;
 const PIN_EXEMPT_PATTERN = /(^|\n)\s*pin-exempt:\s*true\s*(\n|$)/;
 /** The runner options `upx` takes the same way `npx` does. A call with any other stays on `npx`. */
 const UPX_OPTIONS = /* @__PURE__ */ new Set(["-y", "--yes"]);
+const KEEP_MARKER = "<!-- upx: keep -->";
+const FENCE_PATTERN = /^\s*(`{3,}|~{3,})/;
 const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 function isPinExempt(content) {
 	const match = FRONTMATTER_PATTERN.exec(content);
@@ -140,20 +142,49 @@ function caretRange(version) {
 	const [major, minor] = version.split(".");
 	return major === "0" ? `^0.${minor}` : `^${major}`;
 }
+/** The 1-based numbers of the lines whose calls an author marked to stay on `npx`. */
+function keptLines(content) {
+	const lines = content.split(/\r?\n/);
+	const kept = /* @__PURE__ */ new Set();
+	for (let i = 0; i < lines.length; i++) {
+		if (!lines[i].includes(KEEP_MARKER)) continue;
+		kept.add(i + 1);
+		if (lines[i].trim() !== KEEP_MARKER) continue;
+		let from = i + 1;
+		while (from < lines.length && lines[from].trim() === "") from++;
+		let to = from;
+		const fence = FENCE_PATTERN.exec(lines[from] ?? "")?.[1];
+		if (fence) {
+			const close = new RegExp(`^\\s*${fence[0]}{${fence.length},}\\s*$`);
+			do
+				to++;
+			while (to < lines.length && !close.test(lines[to]));
+		}
+		for (let line = from; line <= to; line++) kept.add(line + 1);
+	}
+	return kept;
+}
 function rewriteContent(content) {
 	let next = content;
 	let changed = 0;
 	const left = [];
+	const kept = [];
+	const marked = keptLines(content);
 	for (const pin of locatePins(content).reverse()) {
 		const { runner, runnerAt, options, versionStart, versionEnd } = pin;
 		if (runner !== "npx" || /\w/.test(content[runnerAt - 1] ?? "")) continue;
 		const version = content.slice(versionStart, versionEnd);
 		if (!SEMVER_PATTERN.test(version)) continue;
+		const line = content.slice(0, runnerAt).split("\n").length;
+		if (marked.has(line)) {
+			kept.unshift(line);
+			continue;
+		}
 		const unsupported = options.filter((option) => !UPX_OPTIONS.has(option));
 		if (unsupported.length > 0) {
 			const names = unsupported.filter((o) => o.startsWith("-")).map((o) => o.split("=")[0]);
 			left.unshift({
-				line: content.slice(0, runnerAt).split("\n").length,
+				line,
 				options: names
 			});
 			continue;
@@ -164,7 +195,8 @@ function rewriteContent(content) {
 	return {
 		next,
 		changed,
-		left
+		left,
+		kept
 	};
 }
 function git(cwd, args) {
@@ -239,6 +271,41 @@ function findSkillFiles(root) {
 	]).status === 0) console.log(`skip (ignored by git): ${root}`);
 	return files;
 }
+/**
+* The Markdown files of the skill in `dir` other than its SKILL.md, nested folders included.
+*
+* What git ignores is left, as it is when a folder is searched for skills. A skill whose SKILL.md is
+* itself ignored was named directly, so all of its files are read, as its SKILL.md is. A symbolic link
+* is left: its target can belong to no skill.
+*/
+function otherMarkdownFiles(dir) {
+	return (git(dir, [
+		"check-ignore",
+		"-q",
+		"SKILL.md"
+	]).status === 0 ? walkFiles(dir).map((path) => join(dir, path)) : listFiles(dir)).filter((file) => {
+		const segments = relative(dir, file).split(sep);
+		if (!file.endsWith(".md") || segments.join("/") === "SKILL.md") return false;
+		if (segments[0] === "evals" || segments.includes("node_modules")) return false;
+		if (segments.slice(0, -1).some((_, i) => existsSync(join(dir, ...segments.slice(0, i + 1), "SKILL.md")))) return false;
+		return lstatSync(file, { throwIfNoEntry: false })?.isFile() === true;
+	});
+}
+/** The files of `dir` that git does not ignore, or every file where git cannot say. */
+function listFiles(dir) {
+	return (listGitPaths(dir) ?? walkFiles(dir)).flatMap((path) => {
+		const full = join(dir, path);
+		return existsSync(join(full, ".git")) ? listFiles(full) : [full];
+	});
+}
+/** Every path under `dir`, relative to it, for where git cannot list them. */
+function walkFiles(dir, prefix = "") {
+	return readEntries(join(dir, prefix)).flatMap((entry) => {
+		const path = join(prefix, entry.name);
+		if (!entry.isDirectory()) return [path];
+		return entry.name === "node_modules" || entry.name === ".git" ? [] : walkFiles(dir, path);
+	});
+}
 function expandGlob(pattern) {
 	if (!pattern.includes("*")) return null;
 	const segments = pattern.split("/");
@@ -286,32 +353,40 @@ function main() {
 		console.error("usage: rewrite-upx.mjs (--all | <path-or-glob>...) [--dry-run]");
 		process.exit(1);
 	}
-	const { files, dryRun } = resolveTargets(args);
-	if (files.length === 0) {
+	const { files: skills, dryRun } = resolveTargets(args);
+	if (skills.length === 0) {
 		console.error("no SKILL.md files matched — nothing to do");
 		process.exit(0);
 	}
+	let scanned = 0;
 	let touched = 0;
 	let skippedExempt = 0;
 	let leftCalls = 0;
-	for (const file of files) {
-		const abs = resolve(file);
-		const content = readFileSync(abs, "utf8");
-		if (isPinExempt(content)) {
+	let keptCalls = 0;
+	for (const skill of skills) {
+		if (isPinExempt(readFileSync(resolve(skill), "utf8"))) {
+			scanned++;
 			skippedExempt++;
-			console.log(`skip (pin-exempt): ${file}`);
+			console.log(`skip (pin-exempt): ${skill}`);
 			continue;
 		}
-		const { next, changed, left } = rewriteContent(content);
-		for (const { line, options } of left) console.log(`left (upx has no ${options.join(", ")}): ${file}:${line}`);
-		leftCalls += left.length;
-		if (changed === 0) continue;
-		touched++;
-		console.log(`${dryRun ? "[dry-run] " : ""}rewrite (${changed}): ${file}`);
-		if (!dryRun) writeFileSync(abs, next, "utf8");
+		for (const file of [skill, ...otherMarkdownFiles(dirname(skill))]) {
+			scanned++;
+			const abs = resolve(file);
+			const { next, changed, left, kept } = rewriteContent(readFileSync(abs, "utf8"));
+			for (const line of kept) console.log(`kept (marked upx: keep): ${file}:${line}`);
+			keptCalls += kept.length;
+			for (const { line, options } of left) console.log(`left (upx has no ${options.join(", ")}): ${file}:${line}`);
+			leftCalls += left.length;
+			if (changed === 0) continue;
+			touched++;
+			console.log(`${dryRun ? "[dry-run] " : ""}rewrite (${changed}): ${file}`);
+			if (!dryRun) writeFileSync(abs, next, "utf8");
+		}
 	}
 	const leftNote = leftCalls > 0 ? `, ${leftCalls} call(s) left` : "";
-	console.log(`\n${touched} file(s) rewritten, ${skippedExempt} skipped (pin-exempt), ${files.length} scanned${leftNote}.`);
+	const keptNote = keptCalls > 0 ? `, ${keptCalls} call(s) kept` : "";
+	console.log(`\n${touched} file(s) rewritten, ${skippedExempt} skill(s) skipped (pin-exempt), ${scanned} scanned${leftNote}${keptNote}.`);
 }
 main();
 export {};
